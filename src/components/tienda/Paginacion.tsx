@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+
+import { busquedaDePagina } from "./Paginacion.utils";
 
 const claseEnlace =
   "text-sm font-bold tracking-[0.12em] text-dorado-texto uppercase underline decoration-dorado-hondo decoration-2 underline-offset-4 hover:text-tinta";
@@ -10,15 +12,17 @@ type PaginacionProps = {
 
 /**
  * @description Navegación entre páginas de un listado. Cambia `?pagina=` en la
- * URL, así que cada página se puede compartir y el botón "atrás" funciona. No
- * se muestra si hay una sola página.
+ * URL y conserva los demás parámetros, así que cada página se puede compartir y
+ * el botón "atrás" funciona. No se muestra si hay una sola página.
  * @param props La página actual y la cantidad de páginas.
  * @returns La navegación, o nada si no hace falta.
  */
 export function Paginacion({ pagina, totalPaginas }: PaginacionProps) {
+  const { search } = useLocation();
+
   if (totalPaginas <= 1) return null;
 
-  const hacia = (destino: number) => ({ search: destino > 1 ? `?pagina=${destino}` : "" });
+  const hacia = (destino: number) => ({ search: busquedaDePagina(search, destino) });
 
   return (
     <nav aria-label="Paginación" className="mt-10 flex items-center justify-between gap-4">

@@ -12,6 +12,7 @@ import { Privacidad } from "@/pages/Legales/Privacidad";
 import { Terminos } from "@/pages/Legales/Terminos";
 import { Arrepentimiento } from "@/pages/Tienda/Arrepentimiento";
 import { Buscar } from "@/pages/Tienda/Buscar";
+import { cargarBusqueda } from "@/pages/Tienda/Buscar.action";
 import { Carrito } from "@/pages/Tienda/Carrito";
 import { Catalogo } from "@/pages/Tienda/Catalogo";
 import { cargarCatalogo } from "@/pages/Tienda/Catalogo.action";
@@ -49,7 +50,7 @@ export const rutasTienda: RouteObject[] = [
           { path: "catalogo", Component: Catalogo, loader: cargarCatalogo },
           { path: ":categoria", Component: Categoria, loader: cargarCategoria },
           { path: "productos/:slug", Component: Producto, loader: cargarProducto },
-          { path: "buscar", Component: Buscar },
+          { path: "buscar", Component: Buscar, loader: cargarBusqueda },
           { path: "carrito", Component: Carrito },
           { path: "checkout", Component: Checkout, loader: cargarCheckout, action: enviarPedido },
           { path: "pedido/:numero", Component: Pedido, loader: cargarPedido, action: gestionarPedido },

@@ -10,6 +10,8 @@ type GrillaProductosProps = {
   mostrarCategoria?: boolean;
   /** Texto del aviso cuando no hay productos. */
   mensajeVacio: string;
+  /** Título del aviso cuando no hay productos. */
+  tituloVacio?: string;
 };
 
 /**
@@ -17,7 +19,7 @@ type GrillaProductosProps = {
  * teléfono y tres desde md. Si no hay productos muestra un aviso amable en vez
  * de una grilla vacía. Las dos primeras tarjetas cargan sin esperar, porque son
  * lo primero visible.
- * @param props Los productos, la meta de paginación y el texto del aviso vacío.
+ * @param props Los productos, la meta de paginación y el título y el texto del aviso vacío.
  * @returns La grilla con su paginación, o el aviso.
  */
 export function GrillaProductos({
@@ -25,11 +27,12 @@ export function GrillaProductos({
   meta,
   mostrarCategoria,
   mensajeVacio,
+  tituloVacio = "Muy pronto…",
 }: GrillaProductosProps) {
   if (productos.length === 0) {
     return (
       <div className="rounded-2xl border border-borde bg-crema-calida px-6 py-14 text-center">
-        <p className="font-display text-3xl font-medium text-tinta">Muy pronto…</p>
+        <p className="font-display text-3xl font-medium text-tinta">{tituloVacio}</p>
         <p className="mt-2 text-texto-suave">{mensajeVacio}</p>
       </div>
     );
