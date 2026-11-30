@@ -38,7 +38,7 @@ export const ENLACES_LEGALES: readonly Enlace[] = [
 /** Navegación del panel. */
 export const ENLACES_ADMIN: readonly EnlaceAdmin[] = [
   { ruta: "/admin", texto: "Pedidos" },
-  { ruta: "/admin/ventas/nueva", texto: "Registrar venta", soloAdmin: true },
+  { ruta: "/admin/ventas/nueva", texto: "Nueva venta", soloAdmin: true },
   { ruta: "/admin/productos", texto: "Productos" },
   { ruta: "/admin/categorias", texto: "Categorías" },
   { ruta: "/admin/mi-cuenta", texto: "Mi cuenta" },
@@ -471,11 +471,12 @@ export const MENSAJES_ERROR: { general: Record<CodigoError, string> } & Record<
 
   // "Registrar venta": la dueña cargando una venta hecha fuera de la tienda.
   venta: {
-    STOCK_INSUFICIENTE: "No alcanza el stock de alguno de los productos. Revisá las cantidades.",
+    STOCK_INSUFICIENTE:
+      "No alcanza el stock de alguno de los productos. Tocá Volver a calcular el total para ver qué cambió.",
     TOTAL_CAMBIO:
-      "El total cambió mientras cargabas la venta (precio, descuento o envío). Mirá el total nuevo y volvé a registrar.",
+      "El total cambió mientras cargabas la venta (precio, descuento o envío). Tocá Volver a calcular el total para ver el total nuevo.",
     CARRITO_DESACTUALIZADO:
-      "Algún producto cambió de precio o de stock, o dejó de venderse. Revisá la venta.",
+      "Algún producto cambió de precio o de stock, o dejó de venderse. Tocá Volver a calcular el total para ver qué cambió.",
     CARRITO_SIN_ITEMS_VALIDOS: "Ninguno de los productos elegidos se puede vender.",
     MEDIO_PAGO_NO_DISPONIBLE: "Ese medio de cobro no está disponible por ahora. Elegí otro.",
     CLAVE_REUTILIZADA:

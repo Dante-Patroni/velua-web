@@ -6,9 +6,11 @@ import {
   debeRecalcular,
   entradaCotizacion,
   esClaveVenta,
+  falloPendiente,
   fijarCantidad,
   lineasCoinciden,
   nuevaClaveVenta,
+  puedeEnviarVenta,
   puedeRegistrar,
   quitarLinea,
   sumarLinea,
@@ -223,6 +225,54 @@ describe("debeRecalcular", () => {
 
   it.each(["CLAVE_REUTILIZADA", "DATOS_INVALIDOS", "ERROR_DE_RED", "constructor"])("%s no", (codigo) => {
     expect(debeRecalcular(codigo)).toBe(false);
+  });
+});
+
+describe("falloPendiente", () => {
+  const fallo = { ok: false as const, codigo: "TOTAL_CAMBIO" };
+
+  it("sin fallo, no hay nada pendiente", () => {
+    expect(falloPendiente(null, null)).toBeNull();
+  });
+
+  it("un fallo nuevo se muestra", () => {
+    expect(falloPendiente(fallo, null)).toBe(fallo);
+  });
+
+  it("el fallo atendido al recalcular deja de mostrarse", () => {
+    expect(falloPendiente(fallo, fallo)).toBeNull();
+  });
+
+  it("un fallo posterior, aunque tenga el mismo código, vuelve a mostrarse", () => {
+    expect(falloPendiente({ ...fallo }, fallo)).not.toBeNull();
+  });
+});
+
+describe("puedeEnviarVenta", () => {
+  it("lista, sin envío en curso y sin fallo: sí", () => {
+    expect(puedeEnviarVenta(true, false, null)).toBe(true);
+  });
+
+  it("venta no lista o envío en curso: no", () => {
+    expect(puedeEnviarVenta(false, false, null)).toBe(false);
+    expect(puedeEnviarVenta(true, true, null)).toBe(false);
+  });
+
+  it.each(["TOTAL_CAMBIO", "CARRITO_DESACTUALIZADO", "STOCK_INSUFICIENTE"])(
+    "con %s pendiente, no hasta recalcular",
+    (codigo) => {
+      expect(puedeEnviarVenta(true, false, { codigo })).toBe(false);
+    },
+  );
+
+  it("un fallo que no se arregla recalculando no bloquea el reintento", () => {
+    expect(puedeEnviarVenta(true, false, { codigo: "DATOS_INVALIDOS" })).toBe(true);
+  });
+
+  it("al recalcular (fallo atendido) vuelve a habilitarse", () => {
+    const fallo = { codigo: "TOTAL_CAMBIO" };
+
+    expect(puedeEnviarVenta(true, false, falloPendiente(fallo, fallo))).toBe(true);
   });
 });
 

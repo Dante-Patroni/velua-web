@@ -30,8 +30,10 @@ import type { ResultadoVenta, cargarVenta } from "./VentaNueva.action";
 import {
   entradaCotizacion,
   debeRecalcular,
+  falloPendiente,
   fijarCantidad,
   nuevaClaveVenta,
+  puedeEnviarVenta,
   puedeRegistrar,
   quitarLinea,
   sumarLinea,
@@ -87,7 +89,9 @@ function Campo({
   );
 }
 
-type FormularioVentaProps = { onOtra: () => void };
+type ResultadoFallo = Extract<ResultadoVenta, { ok: false }>;
+
+type FormularioVentaProps ={ onOtra: () => void };
 
 /**
  * @description La venta en curso. Toda su información vive en este componente: al
@@ -108,6 +112,7 @@ function FormularioVenta({ onOtra }: FormularioVentaProps) {
   const [zona, setZona] = useState("");
   const [medio, setMedio] = useState<MedioPagoPanel | null>(null);
   const [recotizaciones, setRecotizaciones] = useState(0);
+  const [falloAtendido, setFalloAtendido] = useState<ResultadoFallo | null>(null);
 
   const zonaEnvioId = zona === "" ? null : Number(zona);
   const { cotizacion, error: errorCotizacion, cargando } = useCotizacionVenta(
@@ -119,7 +124,7 @@ function FormularioVenta({ onOtra }: FormularioVentaProps) {
   const resultado = fetcher.data;
   const total = totalDelMedio(cotizacion, medio);
   const puede = puedeRegistrar(cotizacion, lineas, medio);
-  const fallo = resultado?.ok === false ? resultado : null;
+  const fallo = falloPendiente(resultado?.ok === false ? resultado : null, falloAtendido);
   const campo = (nombre: string) => errorDeCampo(fallo?.details, nombre);
 
   const agregar = (varianteId: number, cantidad: number, etiqueta: string) => {
@@ -333,14 +338,17 @@ function FormularioVenta({ onOtra }: FormularioVentaProps) {
             <Button
               type="button"
               variante="secundario"
-              onClick={() => setRecotizaciones((n) => n + 1)}
+              onClick={() => {
+                setFalloAtendido(fallo);
+                setRecotizaciones((n) => n + 1);
+              }}
               disabled={cargando}
             >
               Volver a calcular el total
             </Button>
           )}
 
-          <Button type="submit" disabled={enviando || !puede}>
+          <Button type="submit" disabled={!puedeEnviarVenta(puede, enviando, fallo)}>
             {enviando ? "Registrando…" : "Registrar venta"}
           </Button>
         </div>

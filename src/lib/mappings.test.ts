@@ -245,6 +245,13 @@ describe("Registrar venta (contexto venta)", () => {
     },
   );
 
+  it.each(["TOTAL_CAMBIO", "CARRITO_DESACTUALIZADO", "STOCK_INSUFICIENTE"])(
+    "%s manda a tocar «Volver a calcular el total»",
+    (codigo) => {
+      expect(obtenerMensajeError(codigo, "venta")).toContain("Volver a calcular el total");
+    },
+  );
+
   it("un código desconocido cae al mensaje por defecto, no al código", () => {
     expect(obtenerMensajeError("CODIGO_NUEVO_DE_LA_API", "venta")).toBe(MENSAJE_ERROR_POR_DEFECTO);
   });

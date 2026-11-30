@@ -154,6 +154,34 @@ const CODIGOS_PARA_RECALCULAR: readonly string[] = ["TOTAL_CAMBIO", "CARRITO_DES
  */
 export const debeRecalcular = (codigo: string): boolean => CODIGOS_PARA_RECALCULAR.includes(codigo);
 
+/** Un fallo al registrar, tal como lo deja la action. */
+export type FalloVenta = { codigo: string };
+
+/**
+ * @description Decide qué fallo al registrar sigue mostrándose. Un fallo que ya
+ * se atendió (se volvió a calcular el total) deja de mostrarse; uno nuevo, aunque
+ * tenga el mismo código, es otro objeto y vuelve a mostrarse. Compara por
+ * identidad: cada respuesta de la action es un objeto distinto.
+ * @param fallo El último fallo al registrar, o null si no hubo.
+ * @param atendido El fallo que se atendió al recalcular, o null si ninguno.
+ * @returns El fallo a mostrar, o null si no hay ninguno pendiente.
+ */
+export const falloPendiente = <T extends FalloVenta>(fallo: T | null, atendido: T | null): T | null =>
+  fallo !== null && fallo !== atendido ? fallo : null;
+
+/**
+ * @description Decide si "Registrar venta" puede estar activo. Además de que la
+ * venta esté lista (`puedeRegistrar`) y no haya un envío en curso, no puede
+ * quedar un fallo pendiente que pida recalcular: con el total viejo en pantalla,
+ * volver a registrar daría otra vez el mismo error.
+ * @param listo Resultado de `puedeRegistrar`.
+ * @param enviando true mientras la venta se está enviando.
+ * @param fallo El fallo pendiente (ver `falloPendiente`), o null.
+ * @returns true si el botón puede estar activo.
+ */
+export const puedeEnviarVenta = (listo: boolean, enviando: boolean, fallo: FalloVenta | null): boolean =>
+  listo && !enviando && !(fallo !== null && debeRecalcular(fallo.codigo));
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
