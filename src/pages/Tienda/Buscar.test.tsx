@@ -41,6 +41,9 @@ const renderizar = async (resultado: ResultadoBusqueda) => {
   );
 };
 
+/** Escapa un texto para usarlo literal dentro de una RegExp. */
+const escaparRegExp = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const vacio = (q: string): ResultadoBusqueda => ({ q, datos: [], meta: { pagina: 1, limite: 12, total: 0 } });
 
 describe("Buscar", () => {
@@ -84,8 +87,12 @@ describe("Buscar", () => {
       const html = await renderizar(vacio(q));
 
       expect(html).not.toMatch(etiquetaReal);
-      // Título, encabezado y aviso vacío: el texto escapado aparece al menos tres veces.
-      expect(html.split(escapado).length - 1).toBeGreaterThanOrEqual(3);
+      // Cada zona por separado: si una dejara de mostrar q, o lo mostrara sin
+      // escapar, falla su aserción.
+      expect(html).toContain(`<title>Resultados para «${escapado}» · Veluá</title>`);
+      expect(html).toMatch(new RegExp(`<h1[^>]*>Resultados para «${escaparRegExp(escapado)}»</h1>`));
+      expect(html).toContain(`No encontramos productos para «${escapado}»`);
+      expect(html).toContain(`value="${escapado}"`);
     });
   });
 });

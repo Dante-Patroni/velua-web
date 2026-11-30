@@ -65,6 +65,25 @@ describe("cargarBusqueda", () => {
     );
   });
 
+  it("una página fuera de rango redirige a la primera, con la búsqueda codificada", async () => {
+    vi.mocked(listarProductosTienda).mockResolvedValue({
+      datos: [],
+      meta: { pagina: 999, limite: 12, total: 30 },
+    } as unknown as ListadoProductos);
+
+    const respuesta = await cargarBusqueda(argumentos("?q=jab%C3%B3n%20%26%20miel&pagina=999")).catch(
+      (lanzado: unknown) => lanzado,
+    );
+
+    expect(respuesta).toBeInstanceOf(Response);
+    expect((respuesta as Response).status).toBe(302);
+    expect((respuesta as Response).headers.get("Location")).toBe("/buscar?q=jab%C3%B3n+%26+miel");
+  });
+
+  it("sin resultados en la primera página no redirige: es 'Sin resultados'", async () => {
+    await expect(cargarBusqueda(argumentos("?q=zzz"))).resolves.toMatchObject({ q: "zzz", datos: [] });
+  });
+
   it("un error de la API sube al error boundary", async () => {
     vi.mocked(listarProductosTienda).mockRejectedValue(new ErrorApi("ERROR_DE_RED", 0));
 

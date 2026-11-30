@@ -17,6 +17,12 @@ describe("busquedaDePagina", () => {
     expect(busquedaDePagina("?q=lavanda&pagina=2", 1)).toBe("?q=lavanda");
   });
 
+  it("no arrastra parámetros ajenos, como los de seguimiento de Instagram", () => {
+    expect(busquedaDePagina("?fbclid=IwAR0&utm_source=ig", 2)).toBe("?pagina=2");
+    expect(busquedaDePagina("?q=lavanda&fbclid=IwAR0&pagina=3", 2)).toBe("?q=lavanda&pagina=2");
+    expect(busquedaDePagina("?utm_source=ig&pagina=2", 1)).toBe("");
+  });
+
   it("conserva la búsqueda codificada, sin decodificarla en la URL", () => {
     expect(busquedaDePagina("?q=jab%C3%B3n+%26+miel", 2)).toBe("?q=jab%C3%B3n+%26+miel&pagina=2");
   });

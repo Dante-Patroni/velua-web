@@ -12,8 +12,8 @@ type PaginacionProps = {
 
 /**
  * @description Navegación entre páginas de un listado. Cambia `?pagina=` en la
- * URL y conserva los demás parámetros, así que cada página se puede compartir y
- * el botón "atrás" funciona. No se muestra si hay una sola página.
+ * URL y conserva la búsqueda (`q`), así que cada página se puede compartir y el
+ * botón "atrás" funciona. No se muestra si hay una sola página.
  * @param props La página actual y la cantidad de páginas.
  * @returns La navegación, o nada si no hace falta.
  */
