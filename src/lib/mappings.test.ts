@@ -27,6 +27,7 @@ const CODIGOS_DE_LA_API = [
   "TIPO_ARCHIVO_INVALIDO", "ARCHIVO_DEMASIADO_GRANDE", "ERROR_AL_SUBIR",
   "CATEGORIA_PADRE_INVALIDA", "CATEGORIA_CON_HIJAS", "CATEGORIA_CON_PRODUCTOS", "PRODUCTO_CON_VENTAS",
   "CARRITO_DESACTUALIZADO", "CARRITO_SIN_ITEMS_VALIDOS", "ERROR_INTERNO", "ORIGEN_NO_PERMITIDO", "PEDIDO_NO_PAGABLE", "PEDIDO_VENCIDO", "PEDIDO_YA_PAGADO", "PAGO_EN_PROCESO", "PEDIDO_EN_REVISION", "PROCESADOR_NO_CONFIGURADO", "PROCESADOR_NO_DISPONIBLE", "MEDIO_PAGO_NO_DISPONIBLE", "STOCK_INSUFICIENTE", "TOTAL_CAMBIO", "CLAVE_REUTILIZADA", "ZONA_INVALIDA",
+  "OPERACION_YA_USADA", "REVISION_DE_PAGO_PENDIENTE", "CONFLICTO_REINTENTABLE",
 ];
 
 describe("obtenerMensajeError", () => {
@@ -299,5 +300,26 @@ describe("MENSAJES_AVISO_VENTA", () => {
 
   it("un motivo sin nombre de producto no muestra undefined", () => {
     expect(MENSAJES_AVISO_VENTA.SIN_STOCK({ varianteId: 1, motivo: "SIN_STOCK" })).not.toContain("undefined");
+  });
+});
+
+describe("errores de la confirmación de pago", () => {
+  it.each(["OPERACION_YA_USADA", "REVISION_DE_PAGO_PENDIENTE", "CONFLICTO_REINTENTABLE", "DATOS_INVALIDOS"])(
+    "%s tiene un mensaje propio, sin el código crudo",
+    (codigo) => {
+      const mensaje = obtenerMensajeError(codigo, "confirmacion");
+
+      expect(mensaje).not.toBe(MENSAJE_ERROR_POR_DEFECTO);
+      expect(mensaje).not.toContain(codigo);
+      expect(mensaje).not.toBe(obtenerMensajeError(codigo));
+    },
+  );
+
+  it("CONFLICTO_REINTENTABLE dice que se vuelva a intentar", () => {
+    expect(obtenerMensajeError("CONFLICTO_REINTENTABLE", "confirmacion")).toMatch(/volvé a confirmar/);
+  });
+
+  it("un código que no conoce cae al mensaje por defecto", () => {
+    expect(obtenerMensajeError("CODIGO_NUEVO_DE_LA_API", "confirmacion")).toBe(MENSAJE_ERROR_POR_DEFECTO);
   });
 });

@@ -184,19 +184,76 @@ describe("accionPedido: transferencia", () => {
     expect(confirmarPago).not.toHaveBeenCalled();
   });
 
-  test("confirmarPago con la casilla manda verificadoEnBanco true y nada más", async () => {
+  test("confirmarPago con la casilla manda verificadoEnBanco true y el número, y nada más", async () => {
     await expect(
       accionPedido(
         envio({
           intencion: "confirmarPago",
           verificadoEnBanco: "true",
+          numeroOperacion: "000123-456",
+          // Un campo agregado a mano no viaja.
+          pagoCompartido: "true",
           usuarioId: "999999",
           estadoPago: "aprobado",
         }),
       ),
     ).resolves.toBeNull();
 
-    expect(confirmarPago).toHaveBeenCalledWith(12, { verificadoEnBanco: true });
+    expect(confirmarPago).toHaveBeenCalledWith(12, { verificadoEnBanco: true, numeroOperacion: "000123-456" });
+    expect(vi.mocked(confirmarPago).mock.calls[0]?.[1]).not.toHaveProperty("pagoCompartido");
+  });
+
+  test("confirmarPagoCompartido, y solo ese botón, manda pagoCompartido true", async () => {
+    await expect(
+      accionPedido(
+        envio({ intencion: "confirmarPagoCompartido", verificadoEnBanco: "true", numeroOperacion: "ABC123" }),
+      ),
+    ).resolves.toBeNull();
+
+    expect(confirmarPago).toHaveBeenCalledWith(12, {
+      verificadoEnBanco: true,
+      numeroOperacion: "ABC123",
+      pagoCompartido: true,
+    });
+  });
+
+  test("confirmarPagoCompartido sin la casilla no llama a la API", async () => {
+    await expect(
+      accionPedido(envio({ intencion: "confirmarPagoCompartido", numeroOperacion: "ABC123" })),
+    ).resolves.toEqual({ codigo: "DATOS_INVALIDOS", intencion: "confirmarPagoCompartido" });
+    expect(confirmarPago).not.toHaveBeenCalled();
+  });
+
+  test("OPERACION_YA_USADA devuelve el grupo, la suma y el número para el segundo paso", async () => {
+    const details = {
+      pedidos: [
+        { id: 41, numero: "VEL-4K7Q2X", total: "18500.00", estadoPago: "aprobado", estadoPedido: "nuevo" },
+        { id: 44, numero: "VEL-9P2M3A", total: "5200.00", estadoPago: "devuelto", estadoPedido: "cancelado" },
+      ],
+      sumaConEste: "31200.00",
+    };
+    vi.mocked(confirmarPago).mockRejectedValue(
+      new ErrorApi("OPERACION_YA_USADA", 409, details as unknown as ConstructorParameters<typeof ErrorApi>[2]),
+    );
+
+    await expect(
+      accionPedido(envio({ intencion: "confirmarPago", verificadoEnBanco: "true", numeroOperacion: "ABC123" })),
+    ).resolves.toEqual({
+      codigo: "OPERACION_YA_USADA",
+      intencion: "confirmarPago",
+      grupo: details,
+      numeroOperacion: "ABC123",
+    });
+  });
+
+  test("un OPERACION_YA_USADA mal formado se trata como un error común, sin grupo", async () => {
+    vi.mocked(confirmarPago).mockRejectedValue(new ErrorApi("OPERACION_YA_USADA", 409));
+
+    const resultado = await accionPedido(
+      envio({ intencion: "confirmarPago", verificadoEnBanco: "true", numeroOperacion: "ABC123" }),
+    );
+
+    expect(resultado).toEqual({ codigo: "OPERACION_YA_USADA", details: undefined, intencion: "confirmarPago" });
   });
 
   test.each([

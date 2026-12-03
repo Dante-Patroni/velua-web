@@ -417,6 +417,10 @@ export const MENSAJES_ERROR: { general: Record<CodigoError, string> } & Record<
     TIPO_ARCHIVO_INVALIDO: "La imagen tiene que ser JPG, PNG o WebP.",
     ARCHIVO_DEMASIADO_GRANDE: "La imagen supera los 5 MB.",
     ERROR_AL_SUBIR: "No pudimos subir la imagen. Probá de nuevo.",
+    OPERACION_YA_USADA: "Ese número de operación ya lo usan otros pedidos.",
+    REVISION_DE_PAGO_PENDIENTE:
+      "Hay un pago en revisión: hasta que un administrador lo resuelva, el pedido no avanza.",
+    CONFLICTO_REINTENTABLE: "Dos cambios chocaron al mismo tiempo. Volvé a intentar.",
     ERROR_DE_RED:
       "No pudimos conectarnos. Revisá tu conexión y probá de nuevo.",
     ERROR_DESCONOCIDO: MENSAJE_ERROR_POR_DEFECTO,
@@ -483,6 +487,19 @@ export const MENSAJES_ERROR: { general: Record<CodigoError, string> } & Record<
       "Esta venta ya se había enviado con otros datos. Mirá en Pedidos si quedó registrada; si no está, empezá una venta nueva.",
     ZONA_INVALIDA: "La zona de envío no es válida. Elegila de nuevo.",
     SIN_PERMISO: "Solo el administrador puede registrar ventas.",
+  },
+
+  // "Confirmar pago recibido": la dueña confirmando una transferencia con su número de operación.
+  confirmacion: {
+    DATOS_INVALIDOS: "Revisá el número de operación del comprobante.",
+    OPERACION_YA_USADA:
+      "Otros pedidos ya usan ese número de operación. Revisá la lista antes de confirmar.",
+    REVISION_DE_PAGO_PENDIENTE:
+      "Otro pedido de esa transferencia tiene un pago en revisión. Resolvelo desde ese pedido y volvé a confirmar.",
+    CONFLICTO_REINTENTABLE:
+      "Dos confirmaciones chocaron al mismo tiempo. No se guardó nada: volvé a confirmar.",
+    PEDIDO_NO_PAGABLE:
+      "Este pedido ya no admite cambios en el pago: no es por transferencia, está cancelado o el pago fue devuelto. Recargá la página para ver su estado.",
   },
 
   cuenta: {

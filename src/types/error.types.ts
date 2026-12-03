@@ -50,7 +50,10 @@ export type CodigoErrorApi =
   | "ZONA_INVALIDA"
   | "SESION_REVOCADA"
   | "CONTRASENA_ACTUAL_INCORRECTA"
-  | "CUERPO_DEMASIADO_GRANDE";
+  | "CUERPO_DEMASIADO_GRANDE"
+  | "OPERACION_YA_USADA"
+  | "REVISION_DE_PAGO_PENDIENTE"
+  | "CONFLICTO_REINTENTABLE";
 
 /**
  * Códigos propios del frontend, para fallas que no traen respuesta de la API:
@@ -62,4 +65,4 @@ export type CodigoErrorCliente = "ERROR_DE_RED" | "ERROR_DESCONOCIDO";
 export type CodigoError = CodigoErrorApi | CodigoErrorCliente;
 
 /** Pantalla o flujo donde se muestra el error. Define el tono del mensaje. */
-export type ContextoError = "general" | "tienda" | "login" | "panel" | "ficha" | "checkout" | "cuenta" | "aviso" | "venta";
+export type ContextoError = "general" | "tienda" | "login" | "panel" | "ficha" | "checkout" | "cuenta" | "aviso" | "venta" | "confirmacion";

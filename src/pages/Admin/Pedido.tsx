@@ -1,5 +1,6 @@
 import { Link, useFetcher, useLoaderData } from "react-router-dom";
 import { useAuth } from "@/auth/useAuth";
+import { ConfirmarPago } from "@/components/admin/ConfirmarPago";
 import { Button } from "@/components/ui/Button";
 import { ErrorCampo } from "@/components/ui/ErrorCampo";
 import { Input } from "@/components/ui/Input";
@@ -337,30 +338,7 @@ export function AccionesPedido({ pedido }: { pedido: PedidoAdminDetalle }) {
               <summary className="cursor-pointer text-sm text-dorado-texto">
                 Confirmar pago recibido
               </summary>
-              <confirmacion.Form method="post" className="mt-3 flex flex-col gap-3">
-                <input type="hidden" name="intencion" value="confirmarPago" />
-                <dl>
-                  {/* El total tal como lo manda la API, sin recalcular. */}
-                  <Dato etiqueta="Total a buscar en el banco" valor={formatearPrecio(pedido.totales.total)} />
-                </dl>
-                <p className="text-sm text-texto-suave">
-                  El pago queda aprobado y se le avisa a la clienta por mail. No se puede deshacer.
-                </p>
-                <label className="flex items-start gap-2 text-sm text-tinta">
-                  <input type="checkbox" name="verificadoEnBanco" value="true" required className="mt-1" />
-                  <span>Revisé el banco y el dinero de este pedido entró.</span>
-                </label>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button type="submit" disabled={enviando} className="w-auto">
-                    {confirmacion.state === "idle" ? "Sí, confirmar el pago" : "Confirmando…"}
-                  </Button>
-                  {errorConfirmacion && (
-                    <span role="alert" className="text-sm text-error">
-                      {obtenerMensajeError(errorConfirmacion.codigo, "panel")}
-                    </span>
-                  )}
-                </div>
-              </confirmacion.Form>
+              <ConfirmarPago total={pedido.totales.total} fetcher={confirmacion} enviando={enviando} />
             </details>
           )}
         </div>

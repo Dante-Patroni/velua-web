@@ -254,6 +254,18 @@ describe("AccionesPedido", () => {
     expect(casilla).toContain('value="true"');
     expect(casilla).toContain("required");
   });
+
+  test("confirmar pide el número de operación, obligatorio y con tope", () => {
+    const html = acciones(transferencia());
+
+    const campo = html.match(/<input[^>]*name="numeroOperacion"[^>]*>/)?.[0] ?? "";
+    expect(campo).toContain("required");
+    expect(campo).toContain('maxLength="60"');
+    expect(campo).toContain('autoComplete="off"');
+    // El segundo paso no se ofrece hasta que la API responda OPERACION_YA_USADA.
+    expect(html).not.toContain("confirmarPagoCompartido");
+    expect(html).not.toContain("Es un pago compartido");
+  });
 });
 
 /** Transferencia nueva y sin pagar, sin aviso de la clienta. */
@@ -306,6 +318,17 @@ describe("AccionesPedido: transferencia", () => {
 
     expect(html).not.toContain('value="registrarAviso"');
     expect(html).toContain('value="confirmarPago"');
+  });
+
+  test("con el aviso ya registrado, el operador tampoco ve el número ni los botones de confirmar", () => {
+    const base = transferencia();
+    const html = acciones(
+      transferencia({ pago: { ...base.pago, comprobanteInformadoEn: "2026-11-03T20:21:00.000Z" } }),
+      "operador",
+    );
+
+    expect(html).toBe("");
+    expect(html).not.toContain("numeroOperacion");
   });
 
   test("un operador no ve nada de la transferencia", () => {
