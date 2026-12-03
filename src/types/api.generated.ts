@@ -291,7 +291,7 @@ export interface paths {
         put?: never;
         /**
          * Avisar que se hizo la transferencia ("Ya transferí")
-         * @description Para un pedido por transferencia con el pago pendiente o rechazado y la reserva vigente. Frena el vencimiento hasta que la dueña confirme el pago o cancele el pedido; no aprueba el pago. Sin cuerpo: el comprobante se manda por WhatsApp. Publico: el numero funciona como llave. Tiene su propio limite, 20 por hora por IP, separado del de crear y pagar.
+         * @description Para un pedido por transferencia con el pago pendiente o rechazado y la reserva vigente. Extiende la reserva una sola vez: 72 horas desde el aviso (expiraEn cambia). Si vence sin que la dueña confirme el pago, el pedido no se cancela solo: espera su decisión. No aprueba el pago. Sin cuerpo: el comprobante se manda por WhatsApp. Publico: el numero funciona como llave. Tiene su propio limite, 20 por hora por IP, separado del de crear y pagar.
          *     Repetir el aviso responde lo mismo y no cambia nada.
          */
         post: {
@@ -1635,13 +1635,15 @@ export interface paths {
         };
         /**
          * Listar los pedidos
-         * @description Del más nuevo al más viejo. La lista muestra solo lo necesario para ubicar un pedido: los datos de contacto y la dirección van en el detalle. Máximo 50 por página.
+         * @description Del más nuevo al más viejo. La lista muestra solo lo necesario para ubicar un pedido: los datos de contacto y la dirección van en el detalle. Máximo 50 por página. Con avisoVencido=true, solo los pedidos que esperan la decisión de la dueña: el panel los pide aparte y los muestra arriba, así aparecen aunque haya más pedidos que el tamaño de la página.
          */
         get: {
             parameters: {
                 query?: {
                     estadoPago?: components["schemas"]["EstadoPago"];
                     estadoPedido?: components["schemas"]["EstadoPedido"];
+                    /** @description Solo los pedidos con aviso de transferencia cuyo plazo de 72 horas venció, sin confirmar ni cancelar. Cualquier otro valor que "true" es 400. */
+                    avisoVencido?: "true";
                     /** @description Numero de pagina, empezando en 1. */
                     pagina?: components["parameters"]["Pagina"];
                     /** @description Cantidad de elementos por pagina. */
@@ -1783,6 +1785,20 @@ export interface paths {
                 401: components["responses"]["NoAutorizado"];
                 403: components["responses"]["SinPermiso"];
                 404: components["responses"]["NoEncontrado"];
+                /** @description REVISION_DE_PAGO_PENDIENTE: un pago de Mercado Pago dejó el cobro en duda (revisionPagoDesde). No se prepara ni se despacha hasta que un admin resuelva la revisión. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": "REVISION_DE_PAGO_PENDIENTE"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         trace?: never;
@@ -1862,6 +1878,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/pedidos/{id}/revision-pago/resolucion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolver una revisión de pago
+         * @description Solo el admin (PAGOS_CONFIRMAR). Saca el bloqueo que pone una revisión de pago (revisionPagoDesde) para que el pedido se pueda preparar. No cambia el estado del pago: cancelar o devolver la plata son acciones aparte. El motivo queda en el historial con quién lo resolvió. Si el pedido no tenía una revisión pendiente, responde 200 con resuelto en false.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id del recurso. */
+                    id: components["parameters"]["IdRuta"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ResolucionRevisionEntrada"];
+                };
+            };
+            responses: {
+                /** @description Revisión resuelta, o sin cambios si no había una pendiente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResolucionRevisionResultado"];
+                    };
+                };
+                400: components["responses"]["DatosInvalidos"];
+                401: components["responses"]["NoAutorizado"];
+                403: components["responses"]["SinPermiso"];
+                404: components["responses"]["NoEncontrado"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/pedidos/{id}/aviso": {
         parameters: {
             query?: never;
@@ -1928,7 +1994,7 @@ export interface paths {
         put?: never;
         /**
          * Confirmar que el dinero de una transferencia entró
-         * @description Solo el admin (PAGOS_CONFIRMAR). Es la única forma de aprobar una transferencia: el aviso de la clienta no alcanza. No hace falta que haya aviso. Solo pedidos por transferencia con el pago pendiente o rechazado y sin cancelar, aunque la reserva haya vencido. Tiene los mismos efectos que una aprobación de Mercado Pago: el pedido deja de vencer, queda en el historial con el usuario y se encola el mail de pago confirmado. Confirmar dos veces no es un error.
+         * @description Solo el admin (PAGOS_CONFIRMAR). Es la única forma de aprobar una transferencia: el aviso de la clienta no alcanza. No hace falta que haya aviso. Solo pedidos por transferencia con el pago pendiente o rechazado y sin cancelar, aunque la reserva haya vencido. Tiene los mismos efectos que una aprobación de Mercado Pago: el pedido deja de vencer, queda en el historial con el usuario y se encola el mail de pago confirmado. Confirmar dos veces no es un error. Exige el número de operación del banco, que se normaliza (sin espacios, guiones ni puntos, en mayúsculas y sin ceros a la izquierda). Si otros pedidos ya usan ese número (una transferencia que paga varios pedidos), el primer intento responde 409 OPERACION_YA_USADA con esos pedidos y la suma; solo un segundo intento con pagoCompartido en true lo confirma, y queda un evento en cada pedido del grupo.
          */
         post: {
             parameters: {
@@ -1959,13 +2025,13 @@ export interface paths {
                 401: components["responses"]["NoAutorizado"];
                 403: components["responses"]["SinPermiso"];
                 404: components["responses"]["NoEncontrado"];
-                /** @description PEDIDO_NO_PAGABLE (no es por transferencia, o está cancelado o devuelto). */
+                /** @description PEDIDO_NO_PAGABLE (no es por transferencia, o está cancelado o devuelto); OPERACION_YA_USADA (otros pedidos ya usan ese número y no vino pagoCompartido: details.pedidos con id, número, total y estados de cada uno, y details.sumaConEste, sin contar los devueltos; esquema ErrorOperacionYaUsada); REVISION_DE_PAGO_PENDIENTE (otro pedido del grupo tiene una revisión de pago sin resolver; details.pedido); o CONFLICTO_REINTENTABLE (dos confirmaciones chocaron en la base: volver a intentar). */
                 409: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Error"];
+                        "application/json": components["schemas"]["ErrorOperacionYaUsada"] | components["schemas"]["Error"];
                     };
                 };
             };
@@ -2746,9 +2812,37 @@ export interface components {
              * @example NO_ENCONTRADO
              */
             error: string;
-            /** @description Solo en DATOS_INVALIDOS. Un mensaje por campo con error. */
+            /** @description En DATOS_INVALIDOS, un mensaje por campo con error. Algunos 409 traen details propios, con su esquema en la ruta (por ejemplo, ErrorOperacionYaUsada). */
             details?: {
                 [key: string]: string;
+            };
+        };
+        /** @description 409 OPERACION_YA_USADA de pago-confirmado: otros pedidos ya usan el número de operación. Para confirmar igual, se reenvía con pagoCompartido: true. */
+        ErrorOperacionYaUsada: {
+            /** @enum {string} */
+            error: "OPERACION_YA_USADA";
+            details: {
+                /** @description Los pedidos que ya usan el número, en orden de id. */
+                pedidos: {
+                    /**
+                     * @description Para enlazar al detalle en el panel.
+                     * @example 41
+                     */
+                    id: number;
+                    /** @example VEL-4K7Q2X */
+                    numero: string;
+                    /** @example 18500.00 */
+                    total: string;
+                    /** @enum {string} */
+                    estadoPago: "pendiente" | "aprobado" | "rechazado" | "cancelado" | "devuelto";
+                    /** @enum {string} */
+                    estadoPedido: "nuevo" | "en_preparacion" | "enviado" | "entregado" | "cancelado";
+                }[];
+                /**
+                 * @description Suma de los totales de esos pedidos y del que se confirma. Los devueltos aparecen en la lista, pero no suman.
+                 * @example 31200.00
+                 */
+                sumaConEste: string;
             };
         };
         Meta: {
@@ -3374,6 +3468,13 @@ export interface components {
              * @description Hasta cuándo queda apartado el stock. Si venció lo dice estadoPago: no usar el reloj del navegador.
              */
             expiraEn: string | null;
+            /** @description true si la clienta avisó que transfirió, pasaron las 72 horas del aviso y el pago no se confirmó ni se canceló: espera la decisión de la dueña. El job no cancela estos pedidos. Lo calcula la API: no usar el reloj del navegador. */
+            avisoVencido: boolean;
+            /**
+             * Format: date-time
+             * @description Desde cuándo un pago de Mercado Pago dejó el cobro en duda (devuelto, devuelto en parte, contracargo, disputa o un estado desconocido). Mientras no sea null, el pedido no se prepara ni se despacha: la dueña revisa y lo resuelve con POST /admin/pedidos/{id}/revision-pago/resolucion. Resolver no cambia el estado del pago.
+             */
+            revisionPagoDesde: string | null;
         };
         /** @description Detalle de un pedido en el panel. No incluye datos internos del procesador de pagos. Lo que escribe la clienta (nombre, dirección, notas) se muestra siempre como texto. */
         PedidoAdminDetalle: {
@@ -3410,6 +3511,13 @@ export interface components {
              * @description Hasta cuándo queda apartado el stock. Si venció lo dice estadoPago: no usar el reloj del navegador.
              */
             expiraEn: string | null;
+            /** @description true si la clienta avisó que transfirió, pasaron las 72 horas del aviso y el pago no se confirmó ni se canceló: espera la decisión de la dueña. El job no cancela estos pedidos. Lo calcula la API: no usar el reloj del navegador. */
+            avisoVencido: boolean;
+            /**
+             * Format: date-time
+             * @description Desde cuándo un pago de Mercado Pago dejó el cobro en duda (devuelto, devuelto en parte, contracargo, disputa o un estado desconocido). Mientras no sea null, el pedido no se prepara ni se despacha: la dueña revisa y lo resuelve con POST /admin/pedidos/{id}/revision-pago/resolucion. Resolver no cambia el estado del pago.
+             */
+            revisionPagoDesde: string | null;
             cliente: {
                 nombre: string;
                 /**
@@ -3539,6 +3647,16 @@ export interface components {
              * @enum {boolean}
              */
             verificadoEnBanco: true;
+            /**
+             * @description Número de operación del banco, tal como lo muestra la app. Sin espacios, guiones ni puntos tiene que tener de 4 a 40 letras o números ASCII (otro carácter se rechaza, no se saca). La API lo guarda en mayúsculas y sin ceros a la izquierda (000123 es 123). Si otros pedidos ya lo usan, hace falta pagoCompartido.
+             * @example 0012-3456-789
+             */
+            numeroOperacion: string;
+            /**
+             * @description Solo en el segundo intento, después de un 409 OPERACION_YA_USADA: la dueña vio los otros pedidos que usan el número y afirma que la transferencia cubre también este. Solo vale el booleano true.
+             * @enum {boolean}
+             */
+            pagoCompartido?: true;
         };
         ConfirmacionPagoResultado: {
             /** @description False si ya estaba confirmado. */
@@ -3550,6 +3668,8 @@ export interface components {
              * @enum {string}
              */
             motivo?: "YA_CONFIRMADO";
+            /** @description Solo en un pago compartido: los otros pedidos que usan el mismo número de operación. */
+            compartidaCon?: string[];
         };
         /** @description No lleva precio ni usuario: el total lo calcula la API y el usuario sale de la sesión. */
         VentaPanelEntrada: {
@@ -3640,6 +3760,24 @@ export interface components {
             estadoPago: string;
             /** @enum {string} */
             medioPago: "efectivo" | "transferencia";
+        };
+        ResolucionRevisionEntrada: {
+            /**
+             * @description Qué se verificó en Mercado Pago, para el historial, sin contar los espacios de los extremos. No se le manda a la clienta.
+             * @example La devolución fue del pago duplicado; el pago del pedido sigue acreditado
+             */
+            motivo: string;
+        };
+        ResolucionRevisionResultado: {
+            /** @description False si el pedido no tenía una revisión pendiente. */
+            resuelto: boolean;
+            /** @example VEL-4K7Q2X */
+            numero: string;
+            /**
+             * @description Solo cuando resuelto es false.
+             * @enum {string}
+             */
+            motivo?: "SIN_REVISION";
         };
         CancelacionResultado: {
             /** @description False si ya estaba cancelado. */
