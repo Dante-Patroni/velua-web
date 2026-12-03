@@ -1,3 +1,4 @@
+import { esEstadoPago, esEstadoPedido } from "@/pages/Admin/Pedidos.utils";
 import type { ErrorOperacionYaUsada } from "@/types";
 
 /** Un pedido que ya usa el número de operación, tal como lo informa el 409. */
@@ -13,8 +14,12 @@ const esPedidoDelGrupo = (valor: unknown): valor is PedidoDelGrupo =>
   (valor.id as number) > 0 &&
   typeof valor.numero === "string" &&
   typeof valor.total === "string" &&
+  // Con las listas del contrato, no con "es un texto": estos estados se usan como clave
+  // de un diccionario de etiquetas, y "__proto__" o "constructor" no son estados.
   typeof valor.estadoPago === "string" &&
-  typeof valor.estadoPedido === "string";
+  esEstadoPago(valor.estadoPago) &&
+  typeof valor.estadoPedido === "string" &&
+  esEstadoPedido(valor.estadoPedido);
 
 /**
  * @description Dice si una respuesta de error es el 409 OPERACION_YA_USADA con

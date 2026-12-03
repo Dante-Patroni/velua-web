@@ -38,6 +38,12 @@ describe("esOperacionYaUsada", () => {
     ["un id cero", cuerpo({ details: { pedidos: [{ ...pedido, id: 0 }], sumaConEste: "1.00" } })],
     ["un id negativo", cuerpo({ details: { pedidos: [{ ...pedido, id: -3 }], sumaConEste: "1.00" } })],
     ["un id de texto con ruta", cuerpo({ details: { pedidos: [{ ...pedido, id: "41/../x" }], sumaConEste: "1.00" } })],
+    ["un estadoPago que no existe", cuerpo({ details: { pedidos: [{ ...pedido, estadoPago: "reembolsado" }], sumaConEste: "1.00" } })],
+    ["un estadoPago __proto__", cuerpo({ details: { pedidos: [{ ...pedido, estadoPago: "__proto__" }], sumaConEste: "1.00" } })],
+    ["un estadoPago constructor", cuerpo({ details: { pedidos: [{ ...pedido, estadoPago: "constructor" }], sumaConEste: "1.00" } })],
+    ["un estadoPedido que no existe", cuerpo({ details: { pedidos: [{ ...pedido, estadoPedido: "perdido" }], sumaConEste: "1.00" } })],
+    ["un estadoPedido __proto__", cuerpo({ details: { pedidos: [{ ...pedido, estadoPedido: "__proto__" }], sumaConEste: "1.00" } })],
+    ["un estadoPedido toString", cuerpo({ details: { pedidos: [{ ...pedido, estadoPedido: "toString" }], sumaConEste: "1.00" } })],
     ["un elemento que no es un objeto", cuerpo({ details: { pedidos: [null], sumaConEste: "1.00" } })],
   ])("rechaza %s", (_caso, valor) => {
     expect(esOperacionYaUsada(valor)).toBe(false);
