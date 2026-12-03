@@ -48,3 +48,14 @@ export const esOperacionYaUsada = (cuerpo: unknown): cuerpo is ErrorOperacionYaU
  */
 export const pedidoNoSuma = (pedido: Pick<PedidoDelGrupo, "estadoPago">): boolean =>
   pedido.estadoPago === "devuelto";
+
+/**
+ * @description Qué error se muestra junto al botón de confirmar. El que trae la
+ * lista de pedidos (OPERACION_YA_USADA) se muestra en el segundo paso, con su
+ * lista; si la dueña toca "Corregir el número" esa lista desaparece y el aviso
+ * que la nombra no puede quedar solo junto al botón.
+ * @param error El último error de la action, o undefined.
+ * @returns El error, o undefined si es el del segundo paso.
+ */
+export const errorJuntoAlBoton = <T extends { codigo: string; grupo?: unknown }>(error: T | undefined): T | undefined =>
+  error?.grupo ? undefined : error;

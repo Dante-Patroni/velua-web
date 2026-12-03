@@ -10,7 +10,7 @@ import { ETIQUETAS_ESTADO_PAGO, ETIQUETAS_ESTADO_PEDIDO, obtenerMensajeError } f
 import { falloPendiente } from "@/pages/Admin/VentaNueva.utils";
 import type { ErrorAccionPedido } from "@/pages/Admin/Pedido.action";
 
-import { pedidoNoSuma } from "./ConfirmarPago.utils";
+import { errorJuntoAlBoton, pedidoNoSuma } from "./ConfirmarPago.utils";
 
 /**
  * @description Formulario para confirmar que una transferencia entró. Pide el
@@ -40,6 +40,9 @@ export function ConfirmarPago({
   const conGrupo = falloPendiente(error?.grupo ? error : null, descartado);
   const errorNumero = error?.details?.numeroOperacion;
   const pedidoEnRevision = error?.codigo === "REVISION_DE_PAGO_PENDIENTE" ? error.details?.pedido : undefined;
+  // El OPERACION_YA_USADA ya se mostró en el segundo paso. Al corregir el número esa
+  // lista desaparece, y el aviso que la nombra no puede quedar colgado junto al botón.
+  const errorDelBoton = errorJuntoAlBoton(error);
 
   if (conGrupo?.grupo) {
     const { pedidos, sumaConEste } = conGrupo.grupo;
@@ -57,7 +60,13 @@ export function ConfirmarPago({
           {pedidos.map((pedido) => (
             <li key={pedido.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
               <div>
-                <Link to={`/admin/pedidos/${pedido.id}`} className="text-dorado-texto underline underline-offset-4">
+                {/* Otra pestaña: así el segundo paso sigue a la vista. noreferrer: no manda la URL de este pedido. */}
+                <Link
+                  to={`/admin/pedidos/${pedido.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-dorado-texto underline underline-offset-4"
+                >
                   {pedido.numero}
                 </Link>
                 <span className="block text-xs text-texto-suave">
@@ -139,7 +148,7 @@ export function ConfirmarPago({
         <ErrorCampo id="error-numero-operacion" mensaje={errorNumero} />
       </div>
       <p className="text-sm text-texto-suave">
-        El pago queda aprobado y se le avisa a la clienta por mail. No se puede deshacer.
+        El pago queda aprobado. No se puede deshacer.
       </p>
       <label className="flex items-start gap-2 text-sm text-tinta">
         <input type="checkbox" name="verificadoEnBanco" value="true" required className="mt-1" />
@@ -149,9 +158,9 @@ export function ConfirmarPago({
         <Button type="submit" disabled={enviando} className="w-auto">
           {fetcher.state === "idle" ? "Sí, confirmar el pago" : "Confirmando…"}
         </Button>
-        {error && !errorNumero && (
+        {errorDelBoton && !errorNumero && (
           <span role="alert" className="text-sm text-error">
-            {obtenerMensajeError(error.codigo, "confirmacion")}
+            {obtenerMensajeError(errorDelBoton.codigo, "confirmacion")}
             {pedidoEnRevision && ` Pedido ${pedidoEnRevision}.`}
           </span>
         )}

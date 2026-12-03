@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { esOperacionYaUsada, pedidoNoSuma } from "./ConfirmarPago.utils";
+import { errorJuntoAlBoton, esOperacionYaUsada, pedidoNoSuma } from "./ConfirmarPago.utils";
 
 const pedido = {
   id: 41,
@@ -59,5 +59,21 @@ describe("pedidoNoSuma", () => {
 
   it.each(["pendiente", "aprobado", "rechazado", "cancelado"] as const)("%s sí", (estadoPago) => {
     expect(pedidoNoSuma({ estadoPago })).toBe(false);
+  });
+});
+
+describe("errorJuntoAlBoton", () => {
+  it("el error con la lista de pedidos no se repite junto al botón", () => {
+    expect(errorJuntoAlBoton({ codigo: "OPERACION_YA_USADA", grupo: { pedidos: [] } })).toBeUndefined();
+  });
+
+  it("un error común sí se muestra", () => {
+    const error = { codigo: "CONFLICTO_REINTENTABLE" };
+
+    expect(errorJuntoAlBoton(error)).toBe(error);
+  });
+
+  it("sin error, no hay nada", () => {
+    expect(errorJuntoAlBoton(undefined)).toBeUndefined();
   });
 });

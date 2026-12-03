@@ -10,7 +10,6 @@ import { formatearFechaHora, formatearPrecio } from "@/lib/formato";
 import type { PedidoAdminDetalle } from "@/types";
 import type { DatosPedido, ErrorAccionPedido, IntencionPreparacion } from "./Pedido.action";
 import {
-  ETIQUETAS_CAMPO_EVENTO,
   ETIQUETAS_ENTREGA,
   ETIQUETAS_ESTADO_PAGO,
   ETIQUETAS_ESTADO_PEDIDO,
@@ -19,7 +18,7 @@ import {
   obtenerMensajeError,
 } from "@/lib/mappings";
 import { accionesDelPedido, erroresSinBoton, formulariosVisibles, puedeVerCancelacion } from "./Pedido.utils";
-import { etiquetaEstadoEvento } from "./Pedidos.utils";
+import { textoCambioEvento } from "./Pedidos.utils";
 
 /**
  * @description Texto para mostrar, o un guion si viene vacío o null. La base no
@@ -180,8 +179,7 @@ export function DetallePedido({ pedido }: { pedido: PedidoAdminDetalle }) {
                 <li key={i} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
                   <span className="text-texto-suave">{formatearFechaHora(e.creadoEn)}</span>
                   <span className="text-tinta">
-                    {ETIQUETAS_CAMPO_EVENTO[e.campo]}: {etiquetaEstadoEvento(e.campo, e.estadoAnterior)} →{" "}
-                    {etiquetaEstadoEvento(e.campo, e.estadoNuevo)}
+                    {textoCambioEvento(e.campo, e.estadoAnterior, e.estadoNuevo)}
                     {e.detalle && <span className="block text-xs text-texto-suave">{e.detalle}</span>}
                   </span>
                   <span className="text-texto-suave">Origen: {ETIQUETAS_ORIGEN_EVENTO[e.origen]}</span>

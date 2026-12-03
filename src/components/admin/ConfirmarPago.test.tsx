@@ -76,6 +76,13 @@ describe("ConfirmarPago: segundo paso con OPERACION_YA_USADA", () => {
     expect(enlaces).toEqual(['href="/admin/pedidos/41"']);
   });
 
+  it("el enlace abre en otra pestaña, sin mandar la URL de este pedido", () => {
+    const enlace = dibujar(ERROR_GRUPO).match(/<a [^>]*href="\/admin\/pedidos\/41"[^>]*>/)?.[0] ?? "";
+
+    expect(enlace).toContain('target="_blank"');
+    expect(enlace).toContain('rel="noopener noreferrer"');
+  });
+
   it("el número que viaja es el del 409, y no hay otro campo de número que se pueda cambiar", () => {
     const html = dibujar(ERROR_GRUPO);
 
@@ -110,6 +117,10 @@ describe("ConfirmarPago: primer paso", () => {
 
     expect(html).toContain('value="confirmarPago"');
     expect(html).not.toContain("Es un pago compartido");
+  });
+
+  it("no promete un mail a la clienta: hoy no sale ninguno", () => {
+    expect(dibujar(null)).not.toMatch(/mail/i);
   });
 
   it("un error de número inválido se muestra junto al campo, con su texto", () => {
