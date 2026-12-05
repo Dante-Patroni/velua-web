@@ -1,6 +1,9 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
+import { ETIQUETAS_ESTADO_PAGO, ETIQUETAS_ESTADO_PEDIDO } from "@/lib/mappings";
+import type { EstadoPago, EstadoPedido } from "@/types";
+
 /**
  * Combina clases CSS condicionales y resuelve conflictos de Tailwind CSS.
  */
@@ -93,3 +96,22 @@ export const enlaceWhatsApp = (numero: string, mensaje?: string): string | null 
     ? `https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`
     : `https://wa.me/${digitos}`;
 };
+const ESTADOS_PAGO = Object.keys(ETIQUETAS_ESTADO_PAGO) as EstadoPago[];
+const ESTADOS_PEDIDO = Object.keys(ETIQUETAS_ESTADO_PEDIDO) as EstadoPedido[];
+
+/**
+ * @description Indica si un texto es un estado de pago conocido. Usa la lista
+ * de claves propias y no `in`: `"constructor" in {}` es true.
+ * @param valor Texto a verificar, por ejemplo un parámetro de la URL.
+ * @returns True si es un estado de pago.
+ */
+export const esEstadoPago = (valor: string | null): valor is EstadoPago =>
+  ESTADOS_PAGO.includes(valor as EstadoPago);
+
+/**
+ * @description Indica si un texto es un estado de preparación conocido.
+ * @param valor Texto a verificar.
+ * @returns True si es un estado de preparación.
+ */
+export const esEstadoPedido = (valor: string | null): valor is EstadoPedido =>
+  ESTADOS_PEDIDO.includes(valor as EstadoPedido);

@@ -1,9 +1,8 @@
 import type { LoaderFunctionArgs } from "react-router-dom";
 
 import { listarPedidos, type FiltrosPedidos } from "@/lib/api/pedidosAdmin.api";
+import { esEstadoPago, esEstadoPedido } from "@/lib/utils";
 import type { ListadoPedidosAdmin } from "@/types";
-
-import { esEstadoPago, esEstadoPedido } from "./Pedidos.utils";
 
 /** Pedidos por página en el panel. */
 export const LIMITE = 20;

@@ -1,4 +1,4 @@
-import { esEstadoPago, esEstadoPedido } from "@/pages/Admin/Pedidos.utils";
+import { esEstadoPago, esEstadoPedido } from "@/lib/utils";
 import type { ErrorOperacionYaUsada } from "@/types";
 
 /** Un pedido que ya usa el número de operación, tal como lo informa el 409. */
