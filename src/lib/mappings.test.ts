@@ -304,7 +304,7 @@ describe("MENSAJES_AVISO_VENTA", () => {
 });
 
 describe("errores de la confirmación de pago", () => {
-  it.each(["OPERACION_YA_USADA", "REVISION_DE_PAGO_PENDIENTE", "CONFLICTO_REINTENTABLE", "DATOS_INVALIDOS"])(
+  it.each(["OPERACION_YA_USADA", "REVISION_DE_PAGO_PENDIENTE", "CONFLICTO_REINTENTABLE", "DATOS_INVALIDOS", "GRUPO_CAMBIO"])(
     "%s tiene un mensaje propio, sin el código crudo",
     (codigo) => {
       const mensaje = obtenerMensajeError(codigo, "confirmacion");
@@ -317,6 +317,20 @@ describe("errores de la confirmación de pago", () => {
 
   it("CONFLICTO_REINTENTABLE dice que se vuelva a intentar", () => {
     expect(obtenerMensajeError("CONFLICTO_REINTENTABLE", "confirmacion")).toMatch(/volvé a confirmar/);
+  });
+
+  it("GRUPO_CAMBIO dice que el grupo cambió y que se revise el banco de nuevo", () => {
+    const mensaje = obtenerMensajeError("GRUPO_CAMBIO", "confirmacion");
+
+    expect(mensaje).toMatch(/grupo cambió desde que lo viste/);
+    expect(mensaje).toMatch(/revisá de nuevo el banco/);
+  });
+
+  it("GRUPO_CAMBIO con el número libre dice otra cosa: nadie más lo usa", () => {
+    const libre = obtenerMensajeError("GRUPO_CAMBIO", "confirmacionSinGrupo");
+
+    expect(libre).toMatch(/ya no lo usa ningún otro pedido/);
+    expect(libre).not.toBe(obtenerMensajeError("GRUPO_CAMBIO", "confirmacion"));
   });
 
   it("un código que no conoce cae al mensaje por defecto", () => {

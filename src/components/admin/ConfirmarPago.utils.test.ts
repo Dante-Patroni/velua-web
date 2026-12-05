@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { errorJuntoAlBoton, esOperacionYaUsada, pedidoNoSuma } from "./ConfirmarPago.utils";
+import { errorJuntoAlBoton, esNumeroLibre, esOperacionYaUsada, pedidoNoSuma, tieneGrupo } from "./ConfirmarPago.utils";
 
 const pedido = {
   id: 41,
@@ -21,8 +21,24 @@ describe("esOperacionYaUsada", () => {
     expect(esOperacionYaUsada(cuerpo())).toBe(true);
   });
 
-  it("acepta un grupo vacío bien formado", () => {
-    expect(esOperacionYaUsada(cuerpo({ details: { pedidos: [], sumaConEste: "0.00" } }))).toBe(true);
+  it("OPERACION_YA_USADA sin ningún pedido no tiene sentido: se rechaza", () => {
+    expect(esOperacionYaUsada(cuerpo({ details: { pedidos: [], sumaConEste: "12700.00" } }))).toBe(false);
+  });
+
+  it("GRUPO_CAMBIO con el grupo nuevo se reconoce igual", () => {
+    expect(esOperacionYaUsada(cuerpo({ error: "GRUPO_CAMBIO" }))).toBe(true);
+  });
+
+  it("GRUPO_CAMBIO con el grupo vacío (el número quedó libre) se reconoce", () => {
+    expect(esOperacionYaUsada(cuerpo({ error: "GRUPO_CAMBIO", details: { pedidos: [], sumaConEste: "12700.00" } }))).toBe(true);
+  });
+
+  it.each([
+    ["sin sumaConEste", { pedidos: [] }],
+    ["con pedidos que no es un arreglo", { pedidos: "x", sumaConEste: "1.00" }],
+    ["con un pedido mal formado", { pedidos: [{ ...pedido, estadoPago: "__proto__" }], sumaConEste: "1.00" }],
+  ])("GRUPO_CAMBIO %s se rechaza como el otro código", (_caso, details) => {
+    expect(esOperacionYaUsada(cuerpo({ error: "GRUPO_CAMBIO", details }))).toBe(false);
   });
 
   it.each([
@@ -68,9 +84,36 @@ describe("pedidoNoSuma", () => {
   });
 });
 
+describe("tieneGrupo y esNumeroLibre", () => {
+  const conPedidos = { codigo: "GRUPO_CAMBIO", grupo: { pedidos: [pedido] } };
+  const libre = { codigo: "GRUPO_CAMBIO", grupo: { pedidos: [] } };
+
+  it("tieneGrupo: sí con al menos un pedido; no con el grupo vacío, sin grupo ni sin error", () => {
+    expect(tieneGrupo(conPedidos)).toBe(true);
+    expect(tieneGrupo(libre)).toBe(false);
+    expect(tieneGrupo({ codigo: "CONFLICTO_REINTENTABLE" })).toBe(false);
+    expect(tieneGrupo(undefined)).toBe(false);
+  });
+
+  it("esNumeroLibre: solo GRUPO_CAMBIO con el grupo vacío", () => {
+    expect(esNumeroLibre(libre)).toBe(true);
+    expect(esNumeroLibre(conPedidos)).toBe(false);
+    expect(esNumeroLibre({ codigo: "OPERACION_YA_USADA", grupo: { pedidos: [] } })).toBe(false);
+    expect(esNumeroLibre({ codigo: "GRUPO_CAMBIO" })).toBe(false);
+    expect(esNumeroLibre(undefined)).toBe(false);
+  });
+});
+
 describe("errorJuntoAlBoton", () => {
   it("el error con la lista de pedidos no se repite junto al botón", () => {
-    expect(errorJuntoAlBoton({ codigo: "OPERACION_YA_USADA", grupo: { pedidos: [] } })).toBeUndefined();
+    expect(errorJuntoAlBoton({ codigo: "OPERACION_YA_USADA", grupo: { pedidos: [pedido] } })).toBeUndefined();
+    expect(errorJuntoAlBoton({ codigo: "GRUPO_CAMBIO", grupo: { pedidos: [pedido] } })).toBeUndefined();
+  });
+
+  it("GRUPO_CAMBIO con el grupo vacío no tiene lista: su aviso va junto al botón", () => {
+    const error = { codigo: "GRUPO_CAMBIO", grupo: { pedidos: [] } };
+
+    expect(errorJuntoAlBoton(error)).toBe(error);
   });
 
   it("un error común sí se muestra", () => {

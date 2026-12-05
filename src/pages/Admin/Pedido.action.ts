@@ -21,9 +21,9 @@ export type ErrorAccionPedido = {
   details?: Record<string, string>;
   /** Qué botón falló, para mostrar el error donde corresponde. */
   intencion: string;
-  /** Solo en OPERACION_YA_USADA: los otros pedidos que usan el número y la suma. */
+  /** Solo en OPERACION_YA_USADA y GRUPO_CAMBIO: los otros pedidos que usan el número y la suma. */
   grupo?: ErrorOperacionYaUsada["details"];
-  /** Solo en OPERACION_YA_USADA: el número que se mandó, para el segundo intento. */
+  /** Solo en OPERACION_YA_USADA y GRUPO_CAMBIO: el número que se mandó, para el segundo intento. */
   numeroOperacion?: string;
 };
 
@@ -50,6 +50,25 @@ const esIntencionPreparacion = (intencion: string): intencion is IntencionPrepar
   Object.hasOwn(ESTADO_POR_INTENCION, intencion);
 
 /**
+ * @description Lee del formulario lo que vio la dueña en el 409: los id de los
+ * pedidos del grupo y la suma, tal como vinieron. No calcula nada: los reenvía
+ * para que la API los compare con el grupo de ahora. Cada id se valida como
+ * entero positivo (el mismo control que el de la ruta); la suma solo tiene que
+ * venir, y su formato lo vuelve a exigir la API.
+ * @param datos Campos del formulario del segundo paso.
+ * @returns La huella, o null si falta algún id o la suma, o si algún id no es válido.
+ */
+const leerHuella = (datos: FormData): { pedidosVistos: number[]; sumaVista: string } | null => {
+  const ids = datos.getAll("pedidosVistos").map((valor) => leerIdRuta(String(valor)));
+  const sumaVista = String(datos.get("sumaVista") ?? "");
+
+  if (ids.length === 0 || sumaVista === "") return null;
+  const pedidosVistos = ids.filter((id): id is number => id !== null);
+  // Un id inválido invalida todo: la huella a medias compararía otro grupo.
+  return pedidosVistos.length === ids.length ? { pedidosVistos, sumaVista } : null;
+};
+
+/**
  * @description Loader del detalle de un pedido. Valida el id ANTES de llamar a
  * la API: si no es un entero válido, responde "no encontrado" sin hacer ninguna
  * petición, así un `..%2F` en la URL nunca llega a armar otra ruta.
@@ -70,8 +89,9 @@ export async function cargarPedido({ params, request }: LoaderFunctionArgs): Pro
  * @description Action del detalle: preparar, enviar, entregar, cancelar,
  * registrar el aviso de una transferencia o confirmar su pago (con el número de
  * operación; `confirmarPagoCompartido` es el segundo intento, después de ver los
- * otros pedidos de ese número). Cada botón manda un campo oculto `intencion`. Arma el cuerpo campo por campo, nunca con el
- * formulario entero. La API decide si el cambio vale; esconder botones en la
+ * otros pedidos de ese número, y reenvía lo que vio la dueña: sin esa huella no
+ * sale ninguna petición). Cada botón manda un campo oculto `intencion`. Arma el
+ * cuerpo campo por campo, nunca con el formulario entero. La API decide si el cambio vale; esconder botones en la
  * pantalla es solo comodidad. El usuario sale de la sesión, en la API.
  * @param args Argumentos de la action de react-router.
  * @returns null si salió bien (react-router vuelve a pedir el detalle), o el error.
@@ -119,11 +139,20 @@ export async function accionPedido({ params, request }: ActionFunctionArgs) {
         return { codigo: "DATOS_INVALIDOS", intencion } satisfies ErrorAccionPedido;
       }
       numeroOperacion = String(datos.get("numeroOperacion") ?? "");
+
+      // Solo el botón "Es un pago compartido" manda pagoCompartido, y siempre con su
+      // huella. En el primer intento los campos de la huella se ignoran: la API los
+      // rechazaría sin pagoCompartido.
+      const compartido = intencion === "confirmarPagoCompartido";
+      const huella = compartido ? leerHuella(datos) : null;
+      if (compartido && huella === null) {
+        return { codigo: "DATOS_INVALIDOS", intencion } satisfies ErrorAccionPedido;
+      }
+
       await confirmarPago(id, {
         verificadoEnBanco: true,
         numeroOperacion,
-        // Solo el botón "Es un pago compartido" lo manda, nunca el formulario.
-        ...(intencion === "confirmarPagoCompartido" ? { pagoCompartido: true as const } : {}),
+        ...(huella ? { pagoCompartido: true as const, ...huella } : {}),
       });
       return null;
     }
@@ -131,7 +160,7 @@ export async function accionPedido({ params, request }: ActionFunctionArgs) {
     return { codigo: "DATOS_INVALIDOS", intencion } satisfies ErrorAccionPedido;
   } catch (error) {
     if (error instanceof ErrorApi) {
-      // El 409 de número ya usado trae lo que la pantalla necesita para el segundo paso.
+      // El 409 con el grupo (número ya usado, o grupo cambiado) trae lo que la pantalla necesita.
       const cuerpo = { error: error.codigo, details: error.details };
       if (esOperacionYaUsada(cuerpo)) {
         return { codigo: error.codigo, intencion, grupo: cuerpo.details, numeroOperacion } satisfies ErrorAccionPedido;

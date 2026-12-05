@@ -111,6 +111,114 @@ describe("ConfirmarPago: segundo paso con OPERACION_YA_USADA", () => {
   });
 });
 
+describe("ConfirmarPago: la huella viaja con el reenvío", () => {
+  it("manda un campo oculto por cada id del grupo, y la suma tal como vino", () => {
+    const html = dibujar(ERROR_GRUPO);
+
+    expect(html).toMatch(/<input type="hidden" name="pedidosVistos" value="41"/);
+    expect(html).toMatch(/<input type="hidden" name="pedidosVistos" value="44"/);
+    expect(html.match(/name="pedidosVistos"/g)).toHaveLength(2);
+    expect(html).toMatch(/<input type="hidden" name="sumaVista" value="31200.00"/);
+  });
+
+  it("incluye también al pedido devuelto: la huella son los pedidos que se vieron, sumen o no", () => {
+    expect(dibujar(ERROR_GRUPO)).toMatch(/name="pedidosVistos" value="44"/);
+  });
+
+  it("el primer paso no manda huella", () => {
+    const html = dibujar(null);
+
+    expect(html).not.toContain("pedidosVistos");
+    expect(html).not.toContain("sumaVista");
+  });
+});
+
+describe("ConfirmarPago: GRUPO_CAMBIO con el grupo nuevo", () => {
+  const grupoNuevo = {
+    pedidos: [
+      { id: 41, numero: "VEL-4K7Q2X", total: "18500.00", estadoPago: "aprobado", estadoPedido: "nuevo" },
+      { id: 52, numero: "VEL-7H3N8B", total: "5000.00", estadoPago: "aprobado", estadoPedido: "nuevo" },
+    ],
+    sumaConEste: "36200.00",
+  };
+  const ERROR_CAMBIO: ErrorAccionPedido = {
+    codigo: "GRUPO_CAMBIO",
+    intencion: "confirmarPagoCompartido",
+    grupo: grupoNuevo as unknown as NonNullable<ErrorAccionPedido["grupo"]>,
+    numeroOperacion: "ABC123",
+  };
+
+  it("avisa que el grupo cambió y pide revisar el banco, sin el código crudo", () => {
+    const html = dibujar(ERROR_CAMBIO);
+
+    expect(html).toContain("El grupo cambió desde que lo viste: revisá de nuevo el banco.");
+    expect(html).not.toContain("GRUPO_CAMBIO");
+  });
+
+  it("muestra el grupo nuevo, con su suma, y reenvía esa huella", () => {
+    const html = dibujar(ERROR_CAMBIO);
+
+    expect(html).toContain('href="/admin/pedidos/52"');
+    expect(html).toContain(formatearPrecio("36200.00"));
+    expect(html).toMatch(/name="pedidosVistos" value="52"/);
+    expect(html).toMatch(/name="sumaVista" value="36200.00"/);
+  });
+
+  it("la casilla llega destildada: hay que revisar el banco otra vez", () => {
+    const casilla = dibujar(ERROR_CAMBIO).match(/<input type="checkbox"[^>]*name="verificadoEnBanco"[^>]*>/)?.[0] ?? "";
+
+    expect(casilla).toContain("required");
+    expect(casilla).not.toContain("checked");
+  });
+
+  it("sigue ofreciendo solo compartido o corregir, y no el aviso del primer intento", () => {
+    const html = dibujar(ERROR_CAMBIO);
+
+    expect(html).toContain("Es un pago compartido");
+    expect(html).toContain("Corregir el número");
+    expect(html).not.toContain("Otros pedidos ya usan ese número");
+  });
+});
+
+describe("ConfirmarPago: GRUPO_CAMBIO con el número libre", () => {
+  const ERROR_LIBRE: ErrorAccionPedido = {
+    codigo: "GRUPO_CAMBIO",
+    intencion: "confirmarPagoCompartido",
+    grupo: { pedidos: [], sumaConEste: "12700.00" },
+    numeroOperacion: "ABC123",
+  };
+
+  it("vuelve al primer paso: confirmar normal, y no ofrece el pago compartido", () => {
+    const html = dibujar(ERROR_LIBRE);
+
+    expect(html).toContain('value="confirmarPago"');
+    expect(html).not.toContain("confirmarPagoCompartido");
+    expect(html).not.toContain("Es un pago compartido");
+    expect(html).not.toContain("Corregir el número");
+  });
+
+  it("no manda huella: sin pagoCompartido la API la rechazaría", () => {
+    const html = dibujar(ERROR_LIBRE);
+
+    expect(html).not.toContain("pedidosVistos");
+    expect(html).not.toContain("sumaVista");
+  });
+
+  it("dice que nadie más usa el número, sin el código crudo, y conserva el número escrito", () => {
+    const html = dibujar(ERROR_LIBRE);
+
+    expect(html).toContain("Ese número ya no lo usa ningún otro pedido.");
+    expect(html).not.toContain("GRUPO_CAMBIO");
+    expect(html).toMatch(/name="numeroOperacion"[^>]*value="ABC123"|value="ABC123"[^>]*name="numeroOperacion"/);
+  });
+
+  it("la casilla del primer paso llega destildada", () => {
+    const casilla = dibujar(ERROR_LIBRE).match(/<input type="checkbox"[^>]*name="verificadoEnBanco"[^>]*>/)?.[0] ?? "";
+
+    expect(casilla).not.toContain("checked");
+  });
+});
+
 describe("ConfirmarPago: primer paso", () => {
   it("sin error, el formulario pide el número y no muestra el segundo paso", () => {
     const html = dibujar(null);

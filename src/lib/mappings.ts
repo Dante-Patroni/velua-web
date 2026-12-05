@@ -421,6 +421,7 @@ export const MENSAJES_ERROR: { general: Record<CodigoError, string> } & Record<
     REVISION_DE_PAGO_PENDIENTE:
       "Hay un pago en revisión: hasta que un administrador lo resuelva, el pedido no avanza.",
     CONFLICTO_REINTENTABLE: "Dos cambios chocaron al mismo tiempo. Volvé a intentar.",
+    GRUPO_CAMBIO: "Los pedidos de esa transferencia cambiaron. Revisá de nuevo antes de confirmar.",
     ERROR_DE_RED:
       "No pudimos conectarnos. Revisá tu conexión y probá de nuevo.",
     ERROR_DESCONOCIDO: MENSAJE_ERROR_POR_DEFECTO,
@@ -500,6 +501,14 @@ export const MENSAJES_ERROR: { general: Record<CodigoError, string> } & Record<
       "Dos confirmaciones chocaron al mismo tiempo. No se guardó nada: volvé a confirmar.",
     PEDIDO_NO_PAGABLE:
       "Este pedido ya no admite cambios en el pago: no es por transferencia, está cancelado o el pago fue devuelto. Recargá la página para ver su estado.",
+    // Entre que la dueña vio la lista y confirmó, el grupo no es el mismo: no se confirmó nada.
+    GRUPO_CAMBIO: "El grupo cambió desde que lo viste: revisá de nuevo el banco.",
+  },
+
+  // Lo mismo, pero el número quedó libre: ya no lo usa ningún otro pedido y se confirma como siempre.
+  confirmacionSinGrupo: {
+    GRUPO_CAMBIO:
+      "Ese número ya no lo usa ningún otro pedido. Revisá el banco y confirmá este pedido solo.",
   },
 
   cuenta: {

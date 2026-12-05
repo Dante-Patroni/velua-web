@@ -111,22 +111,32 @@ export const registrarAviso = (id: number) =>
  * @param id Id del pedido, ya validado como entero positivo.
  * @param entrada `verificadoEnBanco: true` (la dueña revisó el banco),
  *   `numeroOperacion` (el del comprobante, la API lo normaliza) y, solo en el
- *   segundo intento tras un OPERACION_YA_USADA, `pagoCompartido: true`.
+ *   segundo intento tras un OPERACION_YA_USADA, `pagoCompartido: true` con
+ *   `pedidosVistos` y `sumaVista`: lo que la dueña vio en el 409, tal como vino.
+ *   Sin `pagoCompartido`, la huella no viaja (la API responde 400 si llega).
  * @returns Si se confirmó y el número. `confirmado: false` si ya estaba aprobado;
  *   `compartidaCon`, los números de los otros pedidos de la transferencia.
  * @throws {ErrorApi} DATOS_INVALIDOS (400, con details.numeroOperacion);
- *   PEDIDO_NO_PAGABLE, OPERACION_YA_USADA (details.pedidos y details.sumaConEste),
- *   REVISION_DE_PAGO_PENDIENTE o CONFLICTO_REINTENTABLE (409); NO_ENCONTRADO;
+ *   PEDIDO_NO_PAGABLE, OPERACION_YA_USADA y GRUPO_CAMBIO (details.pedidos y
+ *   details.sumaConEste), REVISION_DE_PAGO_PENDIENTE o CONFLICTO_REINTENTABLE
+ *   (409); NO_ENCONTRADO;
  *   401 sin sesión, 403 sin PAGOS_CONFIRMAR.
  */
 export const confirmarPago = (id: number, entrada: ConfirmacionPagoEntrada) =>
     apiFetch<ConfirmacionPagoResultado>(`/admin/pedidos/${id}/pago-confirmado`, {
         method: "POST",
         // Campo por campo: aunque llegue un objeto con más datos, solo viaja este.
-        // pagoCompartido solo viaja si es true: la API rechaza cualquier otro valor.
+        // pagoCompartido solo viaja si es true: la API rechaza cualquier otro valor. La
+        // huella (lo que vio la dueña) va con él y solo con él: sin él, la API da 400.
         body: JSON.stringify({
             verificadoEnBanco: entrada.verificadoEnBanco,
             numeroOperacion: entrada.numeroOperacion,
-            ...(entrada.pagoCompartido === true ? { pagoCompartido: true } : {}),
+            ...(entrada.pagoCompartido === true
+                ? {
+                      pagoCompartido: true,
+                      pedidosVistos: entrada.pedidosVistos,
+                      sumaVista: entrada.sumaVista,
+                  }
+                : {}),
         }),
     });
