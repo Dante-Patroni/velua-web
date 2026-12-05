@@ -35,21 +35,53 @@ describe("pago por transferencia desde el panel", () => {
     });
   });
 
-  it("pagoCompartido viaja solo si es true", async () => {
-    await confirmarPago(12, { verificadoEnBanco: true, numeroOperacion: "ABC123", pagoCompartido: true });
+  it("pagoCompartido viaja solo si es true, con la huella tal como vino", async () => {
+    await confirmarPago(12, {
+      verificadoEnBanco: true,
+      numeroOperacion: "ABC123",
+      pagoCompartido: true,
+      pedidosVistos: [41, 44],
+      sumaVista: "31200.00",
+    });
 
     expect(apiFetch).toHaveBeenLastCalledWith("/admin/pedidos/12/pago-confirmado", {
       method: "POST",
-      body: JSON.stringify({ verificadoEnBanco: true, numeroOperacion: "ABC123", pagoCompartido: true }),
+      body: JSON.stringify({
+        verificadoEnBanco: true,
+        numeroOperacion: "ABC123",
+        pagoCompartido: true,
+        pedidosVistos: [41, 44],
+        sumaVista: "31200.00",
+      }),
     });
   });
 
+  it("sin pagoCompartido la huella no viaja, aunque venga en la entrada: la API daría 400", async () => {
+    await confirmarPago(12, {
+      verificadoEnBanco: true,
+      numeroOperacion: "ABC123",
+      pedidosVistos: [41],
+      sumaVista: "31200.00",
+    });
+
+    const cuerpo = JSON.parse(String(vi.mocked(apiFetch).mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
+    expect(cuerpo).toEqual({ verificadoEnBanco: true, numeroOperacion: "ABC123" });
+  });
+
   it.each([false, "true", 1, null])("pagoCompartido %j no viaja: la API lo rechazaría con 400", async (valor) => {
-    const entrada = { verificadoEnBanco: true, numeroOperacion: "ABC123", pagoCompartido: valor };
+    const entrada = {
+      verificadoEnBanco: true,
+      numeroOperacion: "ABC123",
+      pagoCompartido: valor,
+      pedidosVistos: [41],
+      sumaVista: "31200.00",
+    };
 
     await confirmarPago(12, entrada as unknown as ConfirmacionPagoEntrada);
 
     const cuerpo = JSON.parse(String(vi.mocked(apiFetch).mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
     expect(cuerpo).not.toHaveProperty("pagoCompartido");
+    expect(cuerpo).not.toHaveProperty("pedidosVistos");
+    expect(cuerpo).not.toHaveProperty("sumaVista");
   });
 });

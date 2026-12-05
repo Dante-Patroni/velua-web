@@ -10,14 +10,18 @@ import { ETIQUETAS_ESTADO_PAGO, ETIQUETAS_ESTADO_PEDIDO, obtenerMensajeError } f
 import { falloPendiente } from "@/pages/Admin/VentaNueva.utils";
 import type { ErrorAccionPedido } from "@/pages/Admin/Pedido.action";
 
-import { errorJuntoAlBoton, pedidoNoSuma } from "./ConfirmarPago.utils";
+import { errorJuntoAlBoton, esNumeroLibre, pedidoNoSuma, tieneGrupo } from "./ConfirmarPago.utils";
 
 /**
  * @description Formulario para confirmar que una transferencia entró. Pide el
  * número de operación del comprobante. Si otros pedidos ya usan ese número, la
  * API responde OPERACION_YA_USADA y la pantalla pasa a mostrar esos pedidos con
  * su suma, para que la dueña decida: corregir el número o confirmar que la
- * transferencia es compartida. La suma la calcula la API; acá solo se formatea.
+ * transferencia es compartida. Al confirmarla, se reenvía lo que ella vio (los id
+ * y la suma, tal como vinieron). Si entre tanto el grupo cambió, la API responde
+ * GRUPO_CAMBIO: se muestra el grupo nuevo con la casilla destildada, para que
+ * revise el banco de nuevo; y si el número quedó libre, se vuelve al primer paso.
+ * La suma la calcula la API; acá solo se formatea.
  * Los dos botones se deshabilitan mientras viaja cualquier petición.
  * @param props Lo que necesita para dibujarse.
  * @param props.total Total de este pedido, tal como lo manda la API.
@@ -37,7 +41,15 @@ export function ConfirmarPago({
   const error = fetcher.data ?? undefined;
   // "Corregir el número" descarta este error; uno nuevo, aunque sea igual, vuelve a mostrarse.
   const [descartado, setDescartado] = useState<ErrorAccionPedido | null>(null);
-  const conGrupo = falloPendiente(error?.grupo ? error : null, descartado);
+  const conGrupo = falloPendiente(tieneGrupo(error) ? error : null, descartado);
+  // La casilla del segundo paso se destilda con cada respuesta nueva: si el grupo
+  // cambió, confirmar lo de antes no vale, hay que revisar el banco otra vez.
+  const [verificado, setVerificado] = useState(false);
+  const [grupoVisto, setGrupoVisto] = useState(conGrupo);
+  if (grupoVisto !== conGrupo) {
+    setGrupoVisto(conGrupo);
+    setVerificado(false);
+  }
   const errorNumero = error?.details?.numeroOperacion;
   const pedidoEnRevision = error?.codigo === "REVISION_DE_PAGO_PENDIENTE" ? error.details?.pedido : undefined;
   // El OPERACION_YA_USADA ya se mostró en el segundo paso. Al corregir el número esa
@@ -50,7 +62,7 @@ export function ConfirmarPago({
     return (
       <div className="mt-3 flex flex-col gap-3">
         <p role="alert" className="text-sm text-error">
-          {obtenerMensajeError("OPERACION_YA_USADA", "confirmacion")}
+          {obtenerMensajeError(conGrupo.codigo, "confirmacion")}
         </p>
         <p className="text-sm text-tinta">
           Número de operación: <strong className="font-medium">{conGrupo.numeroOperacion}</strong>
@@ -99,8 +111,21 @@ export function ConfirmarPago({
         <fetcher.Form method="post" className="flex flex-col gap-3">
           <input type="hidden" name="intencion" value="confirmarPagoCompartido" />
           <input type="hidden" name="numeroOperacion" value={conGrupo.numeroOperacion ?? ""} />
+          {/* Lo que vio la dueña, tal como vino: la API lo compara con el grupo de ahora. */}
+          {pedidos.map((pedido) => (
+            <input key={pedido.id} type="hidden" name="pedidosVistos" value={pedido.id} />
+          ))}
+          <input type="hidden" name="sumaVista" value={sumaConEste} />
           <label className="flex items-start gap-2 text-sm text-tinta">
-            <input type="checkbox" name="verificadoEnBanco" value="true" required className="mt-1" />
+            <input
+              type="checkbox"
+              name="verificadoEnBanco"
+              value="true"
+              required
+              checked={verificado}
+              onChange={(evento) => setVerificado(evento.target.checked)}
+              className="mt-1"
+            />
             <span>Revisé el banco: esta transferencia cubre este pedido y los de la lista.</span>
           </label>
           <div className="flex flex-wrap items-center gap-3">
@@ -160,7 +185,7 @@ export function ConfirmarPago({
         </Button>
         {errorDelBoton && !errorNumero && (
           <span role="alert" className="text-sm text-error">
-            {obtenerMensajeError(errorDelBoton.codigo, "confirmacion")}
+            {obtenerMensajeError(errorDelBoton.codigo, esNumeroLibre(errorDelBoton) ? "confirmacionSinGrupo" : "confirmacion")}
             {pedidoEnRevision && ` Pedido ${pedidoEnRevision}.`}
           </span>
         )}

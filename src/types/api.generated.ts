@@ -934,7 +934,7 @@ export interface paths {
         put?: never;
         /**
          * Solicitar el arrepentimiento de una compra
-         * @description Botón de arrepentimiento (Resolución 424/2020). No requiere registrarse. Siempre registra la solicitud y devuelve un código de trámite, que también se le manda por mail a la clienta.
+         * @description Botón de arrepentimiento (Disposición 954/2025). No requiere registrarse. Siempre registra la solicitud y devuelve un código de trámite, que también se le manda por mail a la clienta.
          *
          *     No confirma si el pedido existe ni controla el plazo legal: de eso se ocupa la dueña. El motivo es opcional: no hace falta justificar.
          */
@@ -1994,7 +1994,7 @@ export interface paths {
         put?: never;
         /**
          * Confirmar que el dinero de una transferencia entró
-         * @description Solo el admin (PAGOS_CONFIRMAR). Es la única forma de aprobar una transferencia: el aviso de la clienta no alcanza. No hace falta que haya aviso. Solo pedidos por transferencia con el pago pendiente o rechazado y sin cancelar, aunque la reserva haya vencido. Tiene los mismos efectos que una aprobación de Mercado Pago: el pedido deja de vencer, queda en el historial con el usuario y se encola el mail de pago confirmado. Confirmar dos veces no es un error. Exige el número de operación del banco, que se normaliza (sin espacios, guiones ni puntos, en mayúsculas y sin ceros a la izquierda). Si otros pedidos ya usan ese número (una transferencia que paga varios pedidos), el primer intento responde 409 OPERACION_YA_USADA con esos pedidos y la suma; solo un segundo intento con pagoCompartido en true lo confirma, y queda un evento en cada pedido del grupo.
+         * @description Solo el admin (PAGOS_CONFIRMAR). Es la única forma de aprobar una transferencia: el aviso de la clienta no alcanza. No hace falta que haya aviso. Solo pedidos por transferencia con el pago pendiente o rechazado y sin cancelar, aunque la reserva haya vencido. Tiene los mismos efectos que una aprobación de Mercado Pago: el pedido deja de vencer, queda en el historial con el usuario y se encola el mail de pago confirmado. Confirmar dos veces no es un error. Exige el número de operación del banco, que se normaliza (sin espacios, guiones ni puntos, en mayúsculas y sin ceros a la izquierda). Si otros pedidos ya usan ese número (una transferencia que paga varios pedidos), el primer intento responde 409 OPERACION_YA_USADA con esos pedidos y la suma; solo un segundo intento con pagoCompartido en true lo confirma, y queda un evento en cada pedido del grupo. El segundo intento lleva la huella de lo que vio la dueña (pedidosVistos y sumaVista): si el grupo cambió entre el 409 y la confirmación, responde 409 GRUPO_CAMBIO con el grupo actual y no confirma.
          */
         post: {
             parameters: {
@@ -2025,7 +2025,7 @@ export interface paths {
                 401: components["responses"]["NoAutorizado"];
                 403: components["responses"]["SinPermiso"];
                 404: components["responses"]["NoEncontrado"];
-                /** @description PEDIDO_NO_PAGABLE (no es por transferencia, o está cancelado o devuelto); OPERACION_YA_USADA (otros pedidos ya usan ese número y no vino pagoCompartido: details.pedidos con id, número, total y estados de cada uno, y details.sumaConEste, sin contar los devueltos; esquema ErrorOperacionYaUsada); REVISION_DE_PAGO_PENDIENTE (otro pedido del grupo tiene una revisión de pago sin resolver; details.pedido); o CONFLICTO_REINTENTABLE (dos confirmaciones chocaron en la base: volver a intentar). */
+                /** @description PEDIDO_NO_PAGABLE (no es por transferencia, o está cancelado o devuelto); OPERACION_YA_USADA (otros pedidos ya usan ese número y no vino pagoCompartido: details.pedidos con id, número, total y estados de cada uno, y details.sumaConEste, sin contar los devueltos; esquema ErrorOperacionYaUsada); REVISION_DE_PAGO_PENDIENTE (otro pedido del grupo tiene una revisión de pago sin resolver; details.pedido); GRUPO_CAMBIO (con pagoCompartido, el grupo ya no es el de pedidosVistos y sumaVista: los mismos details que OPERACION_YA_USADA, con el grupo actual); o CONFLICTO_REINTENTABLE (dos confirmaciones chocaron en la base: volver a intentar). */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -2817,10 +2817,10 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /** @description 409 OPERACION_YA_USADA de pago-confirmado: otros pedidos ya usan el número de operación. Para confirmar igual, se reenvía con pagoCompartido: true. */
+        /** @description 409 de pago-confirmado con el grupo de pedidos que usa el número de operación. OPERACION_YA_USADA: primer intento; para confirmar igual, se reenvía con pagoCompartido: true, pedidosVistos y sumaVista. GRUPO_CAMBIO: el grupo ya no es el que vio la dueña (se sumó o se fue un pedido, o cambió la suma); details trae el grupo actual, que hay que volver a revisar. Con GRUPO_CAMBIO, details.pedidos puede venir vacío: el número quedó libre y se confirma de nuevo sin pagoCompartido. */
         ErrorOperacionYaUsada: {
             /** @enum {string} */
-            error: "OPERACION_YA_USADA";
+            error: "OPERACION_YA_USADA" | "GRUPO_CAMBIO";
             details: {
                 /** @description Los pedidos que ya usan el número, en orden de id. */
                 pedidos: {
@@ -3653,10 +3653,22 @@ export interface components {
              */
             numeroOperacion: string;
             /**
-             * @description Solo en el segundo intento, después de un 409 OPERACION_YA_USADA: la dueña vio los otros pedidos que usan el número y afirma que la transferencia cubre también este. Solo vale el booleano true.
+             * @description Solo en el segundo intento, después de un 409 OPERACION_YA_USADA: la dueña vio los otros pedidos que usan el número y afirma que la transferencia cubre también este. Solo vale el booleano true. Va con pedidosVistos y sumaVista.
              * @enum {boolean}
              */
             pagoCompartido?: true;
+            /**
+             * @description Obligatorio con pagoCompartido y prohibido sin él: los id de details.pedidos del 409 que vio la dueña. Si el grupo actual no es ese conjunto, 409 GRUPO_CAMBIO.
+             * @example [
+             *       41
+             *     ]
+             */
+            pedidosVistos?: number[];
+            /**
+             * @description Obligatorio con pagoCompartido y prohibido sin él: la details.sumaConEste del 409 que vio la dueña, tal como vino. Si la suma actual es otra, 409 GRUPO_CAMBIO.
+             * @example 31200.00
+             */
+            sumaVista?: string;
         };
         ConfirmacionPagoResultado: {
             /** @description False si ya estaba confirmado. */

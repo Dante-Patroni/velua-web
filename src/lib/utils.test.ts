@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   enlaceWhatsApp,
+  esEstadoPago,
+  esEstadoPedido,
   srcsetCloudinary,
   srcsetCloudinaryCuadrada,
   textoAlternativo,
@@ -83,6 +85,32 @@ describe("textoAlternativo", () => {
     "con el alt %s usa el nombre del producto",
     (_nombre, alt) => {
       expect(textoAlternativo(alt, "Éclat Noir")).toBe("Éclat Noir");
+    },
+  );
+});
+
+describe("esEstadoPago y esEstadoPedido", () => {
+  it.each(["pendiente", "aprobado", "rechazado", "cancelado", "devuelto"])("%s es un estado de pago", (estado) => {
+    expect(esEstadoPago(estado)).toBe(true);
+  });
+
+  it.each(["nuevo", "en_preparacion", "enviado", "entregado", "cancelado"])(
+    "%s es un estado de preparación",
+    (estado) => {
+      expect(esEstadoPedido(estado)).toBe(true);
+    },
+  );
+
+  it("no mezclan las listas: aprobado no es de preparación y enviado no es de pago", () => {
+    expect(esEstadoPedido("aprobado")).toBe(false);
+    expect(esEstadoPago("enviado")).toBe(false);
+  });
+
+  it.each([null, "", "APROBADO", "__proto__", "constructor", "toString", "hasOwnProperty"])(
+    "%j no es un estado, ni de pago ni de preparación",
+    (valor) => {
+      expect(esEstadoPago(valor)).toBe(false);
+      expect(esEstadoPedido(valor)).toBe(false);
     },
   );
 });
