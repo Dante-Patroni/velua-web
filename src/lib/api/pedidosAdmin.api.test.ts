@@ -18,10 +18,11 @@ describe("pago por transferencia desde el panel", () => {
     expect(apiFetch).toHaveBeenCalledWith("/admin/pedidos/12/aviso", { method: "POST" });
   });
 
-  it("confirmarPago hace POST con verificadoEnBanco y nada más", async () => {
+  it("confirmarPago hace POST con verificadoEnBanco y el número, y nada más", async () => {
     // Un objeto con campos de más, como si alguien los agregara al formulario.
     const entrada = {
       verificadoEnBanco: true,
+      numeroOperacion: "ABC123",
       usuarioId: 999999,
       estadoPago: "aprobado",
     } as unknown as ConfirmacionPagoEntrada;
@@ -30,7 +31,25 @@ describe("pago por transferencia desde el panel", () => {
 
     expect(apiFetch).toHaveBeenCalledWith("/admin/pedidos/12/pago-confirmado", {
       method: "POST",
-      body: JSON.stringify({ verificadoEnBanco: true }),
+      body: JSON.stringify({ verificadoEnBanco: true, numeroOperacion: "ABC123" }),
     });
+  });
+
+  it("pagoCompartido viaja solo si es true", async () => {
+    await confirmarPago(12, { verificadoEnBanco: true, numeroOperacion: "ABC123", pagoCompartido: true });
+
+    expect(apiFetch).toHaveBeenLastCalledWith("/admin/pedidos/12/pago-confirmado", {
+      method: "POST",
+      body: JSON.stringify({ verificadoEnBanco: true, numeroOperacion: "ABC123", pagoCompartido: true }),
+    });
+  });
+
+  it.each([false, "true", 1, null])("pagoCompartido %j no viaja: la API lo rechazaría con 400", async (valor) => {
+    const entrada = { verificadoEnBanco: true, numeroOperacion: "ABC123", pagoCompartido: valor };
+
+    await confirmarPago(12, entrada as unknown as ConfirmacionPagoEntrada);
+
+    const cuerpo = JSON.parse(String(vi.mocked(apiFetch).mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
+    expect(cuerpo).not.toHaveProperty("pagoCompartido");
   });
 });

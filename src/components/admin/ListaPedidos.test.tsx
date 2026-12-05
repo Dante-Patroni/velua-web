@@ -19,6 +19,8 @@ const fila = (cambios: Partial<PedidoAdminFila> = {}): PedidoAdminFila => ({
   estadoPedido: "en_preparacion",
   metodoEntrega: "envio",
   expiraEn: null,
+  avisoVencido: false,
+  revisionPagoDesde: null,
   ...cambios,
 });
 

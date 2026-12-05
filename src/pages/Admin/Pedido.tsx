@@ -1,5 +1,6 @@
 import { Link, useFetcher, useLoaderData } from "react-router-dom";
 import { useAuth } from "@/auth/useAuth";
+import { ConfirmarPago } from "@/components/admin/ConfirmarPago";
 import { Button } from "@/components/ui/Button";
 import { ErrorCampo } from "@/components/ui/ErrorCampo";
 import { Input } from "@/components/ui/Input";
@@ -9,7 +10,6 @@ import { formatearFechaHora, formatearPrecio } from "@/lib/formato";
 import type { PedidoAdminDetalle } from "@/types";
 import type { DatosPedido, ErrorAccionPedido, IntencionPreparacion } from "./Pedido.action";
 import {
-  ETIQUETAS_CAMPO_EVENTO,
   ETIQUETAS_ENTREGA,
   ETIQUETAS_ESTADO_PAGO,
   ETIQUETAS_ESTADO_PEDIDO,
@@ -18,7 +18,7 @@ import {
   obtenerMensajeError,
 } from "@/lib/mappings";
 import { accionesDelPedido, erroresSinBoton, formulariosVisibles, puedeVerCancelacion } from "./Pedido.utils";
-import { etiquetaEstadoEvento } from "./Pedidos.utils";
+import { textoCambioEvento } from "./Pedidos.utils";
 
 /**
  * @description Texto para mostrar, o un guion si viene vacío o null. La base no
@@ -179,8 +179,7 @@ export function DetallePedido({ pedido }: { pedido: PedidoAdminDetalle }) {
                 <li key={i} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
                   <span className="text-texto-suave">{formatearFechaHora(e.creadoEn)}</span>
                   <span className="text-tinta">
-                    {ETIQUETAS_CAMPO_EVENTO[e.campo]}: {etiquetaEstadoEvento(e.campo, e.estadoAnterior)} →{" "}
-                    {etiquetaEstadoEvento(e.campo, e.estadoNuevo)}
+                    {textoCambioEvento(e.campo, e.estadoAnterior, e.estadoNuevo)}
                     {e.detalle && <span className="block text-xs text-texto-suave">{e.detalle}</span>}
                   </span>
                   <span className="text-texto-suave">Origen: {ETIQUETAS_ORIGEN_EVENTO[e.origen]}</span>
@@ -337,30 +336,7 @@ export function AccionesPedido({ pedido }: { pedido: PedidoAdminDetalle }) {
               <summary className="cursor-pointer text-sm text-dorado-texto">
                 Confirmar pago recibido
               </summary>
-              <confirmacion.Form method="post" className="mt-3 flex flex-col gap-3">
-                <input type="hidden" name="intencion" value="confirmarPago" />
-                <dl>
-                  {/* El total tal como lo manda la API, sin recalcular. */}
-                  <Dato etiqueta="Total a buscar en el banco" valor={formatearPrecio(pedido.totales.total)} />
-                </dl>
-                <p className="text-sm text-texto-suave">
-                  El pago queda aprobado y se le avisa a la clienta por mail. No se puede deshacer.
-                </p>
-                <label className="flex items-start gap-2 text-sm text-tinta">
-                  <input type="checkbox" name="verificadoEnBanco" value="true" required className="mt-1" />
-                  <span>Revisé el banco y el dinero de este pedido entró.</span>
-                </label>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button type="submit" disabled={enviando} className="w-auto">
-                    {confirmacion.state === "idle" ? "Sí, confirmar el pago" : "Confirmando…"}
-                  </Button>
-                  {errorConfirmacion && (
-                    <span role="alert" className="text-sm text-error">
-                      {obtenerMensajeError(errorConfirmacion.codigo, "panel")}
-                    </span>
-                  )}
-                </div>
-              </confirmacion.Form>
+              <ConfirmarPago total={pedido.totales.total} fetcher={confirmacion} enviando={enviando} />
             </details>
           )}
         </div>

@@ -56,6 +56,7 @@ export type CancelacionResultado = Esquemas["CancelacionResultado"];
 export type AvisoRegistrado = Esquemas["AvisoRegistrado"];
 export type ConfirmacionPagoEntrada = Esquemas["ConfirmacionPagoEntrada"];
 export type ConfirmacionPagoResultado = Esquemas["ConfirmacionPagoResultado"];
+export type ErrorOperacionYaUsada = Esquemas["ErrorOperacionYaUsada"];
 
 // Ventas en persona (panel)
 export type VentaPanelEntrada = Esquemas["VentaPanelEntrada"];

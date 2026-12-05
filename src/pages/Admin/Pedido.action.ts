@@ -7,9 +7,10 @@ import {
   obtenerPedidoAdmin,
   registrarAviso,
 } from "@/lib/api/pedidosAdmin.api";
+import { esOperacionYaUsada } from "@/components/admin/ConfirmarPago.utils";
 import { ErrorApi } from "@/lib/apiFetch";
 import { leerIdRuta } from "@/lib/idRuta";
-import type { PedidoAdminDetalle, PreparacionEntrada } from "@/types";
+import type { ErrorOperacionYaUsada, PedidoAdminDetalle, PreparacionEntrada } from "@/types";
 
 /** Lo que el loader deja disponible para la pantalla. */
 export type DatosPedido = { pedido: PedidoAdminDetalle };
@@ -20,6 +21,10 @@ export type ErrorAccionPedido = {
   details?: Record<string, string>;
   /** Qué botón falló, para mostrar el error donde corresponde. */
   intencion: string;
+  /** Solo en OPERACION_YA_USADA: los otros pedidos que usan el número y la suma. */
+  grupo?: ErrorOperacionYaUsada["details"];
+  /** Solo en OPERACION_YA_USADA: el número que se mandó, para el segundo intento. */
+  numeroOperacion?: string;
 };
 
 /**
@@ -63,8 +68,9 @@ export async function cargarPedido({ params, request }: LoaderFunctionArgs): Pro
 
 /**
  * @description Action del detalle: preparar, enviar, entregar, cancelar,
- * registrar el aviso de una transferencia o confirmar su pago. Cada botón manda
- * un campo oculto `intencion`. Arma el cuerpo campo por campo, nunca con el
+ * registrar el aviso de una transferencia o confirmar su pago (con el número de
+ * operación; `confirmarPagoCompartido` es el segundo intento, después de ver los
+ * otros pedidos de ese número). Cada botón manda un campo oculto `intencion`. Arma el cuerpo campo por campo, nunca con el
  * formulario entero. La API decide si el cambio vale; esconder botones en la
  * pantalla es solo comodidad. El usuario sale de la sesión, en la API.
  * @param args Argumentos de la action de react-router.
@@ -79,6 +85,8 @@ export async function accionPedido({ params, request }: ActionFunctionArgs) {
   if (id === null) {
     return { codigo: "NO_ENCONTRADO", intencion } satisfies ErrorAccionPedido;
   }
+
+  let numeroOperacion = "";
 
   try {
     if (esIntencionPreparacion(intencion)) {
@@ -104,19 +112,30 @@ export async function accionPedido({ params, request }: ActionFunctionArgs) {
       return null;
     }
 
-    if (intencion === "confirmarPago") {
+    if (intencion === "confirmarPago" || intencion === "confirmarPagoCompartido") {
       // Sin la casilla marcada no sale ninguna petición: el contrato solo
       // acepta verificadoEnBanco en true, y la API lo vuelve a exigir.
       if (datos.get("verificadoEnBanco") !== "true") {
         return { codigo: "DATOS_INVALIDOS", intencion } satisfies ErrorAccionPedido;
       }
-      await confirmarPago(id, { verificadoEnBanco: true });
+      numeroOperacion = String(datos.get("numeroOperacion") ?? "");
+      await confirmarPago(id, {
+        verificadoEnBanco: true,
+        numeroOperacion,
+        // Solo el botón "Es un pago compartido" lo manda, nunca el formulario.
+        ...(intencion === "confirmarPagoCompartido" ? { pagoCompartido: true as const } : {}),
+      });
       return null;
     }
 
     return { codigo: "DATOS_INVALIDOS", intencion } satisfies ErrorAccionPedido;
   } catch (error) {
     if (error instanceof ErrorApi) {
+      // El 409 de número ya usado trae lo que la pantalla necesita para el segundo paso.
+      const cuerpo = { error: error.codigo, details: error.details };
+      if (esOperacionYaUsada(cuerpo)) {
+        return { codigo: error.codigo, intencion, grupo: cuerpo.details, numeroOperacion } satisfies ErrorAccionPedido;
+      }
       return { codigo: error.codigo, details: error.details, intencion } satisfies ErrorAccionPedido;
     }
     throw error;
