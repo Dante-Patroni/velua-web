@@ -1,4 +1,4 @@
-import type { components } from "./api.generated";
+import type { components, paths } from "./api.generated";
 
 type Esquemas = components["schemas"];
 
@@ -32,6 +32,11 @@ export type AvisoTransferencia = Esquemas["AvisoTransferencia"];
 export type DatosTransferencia = NonNullable<PedidoPublico["transferencia"]>;
 export type EstadoPago = PedidoPublico["estadoPago"];
 export type EstadoPedido = PedidoPublico["estadoPedido"];
+
+// Arrepentimiento
+type OperacionArrepentimiento = paths["/arrepentimientos"]["post"];
+export type SolicitudArrepentimiento = OperacionArrepentimiento["requestBody"]["content"]["application/json"];
+export type ArrepentimientoRegistrado = OperacionArrepentimiento["responses"][201]["content"]["application/json"];
 
 // Catálogo del panel
 export type ProductoAdminFila = Esquemas["ProductoAdminFila"];

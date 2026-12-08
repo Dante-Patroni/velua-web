@@ -511,6 +511,11 @@ export const MENSAJES_ERROR: { general: Record<CodigoError, string> } & Record<
       "Ese número ya no lo usa ningún otro pedido. Revisá el banco y confirmá este pedido solo.",
   },
 
+  arrepentimiento: {
+    LIMITE_SUPERADO:
+      "Recibimos muchas solicitudes desde tu conexión. Esperá unos minutos y volvé a probar.",
+  },
+
   cuenta: {
     DATOS_INVALIDOS: "Revisá la contraseña nueva.",
     LIMITE_SUPERADO:
