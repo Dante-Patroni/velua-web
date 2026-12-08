@@ -59,14 +59,15 @@ export function EncabezadoTienda({ categorias }: { categorias: Categoria[] }) {
       </div>
 
       {/* Obligatorio a simple vista desde el primer acceso: no se esconde en el menú ni depende del ancho. */}
-      <div className="flex justify-center bg-crema-calida px-4 md:justify-end md:px-8">
-        <Link
-          to={ENLACE_ARREPENTIMIENTO.ruta}
+      <div className="flex justify-center bg-crema-calida px-4 py-1.5 md:justify-end md:px-8">
+        <Button
+          nativeButton={false}
+          render={<Link to={ENLACE_ARREPENTIMIENTO.ruta} />}
           onClick={cerrarPaneles}
-          className="py-2 text-sm font-bold text-tinta underline underline-offset-4"
+          className="font-bold"
         >
           {ENLACE_ARREPENTIMIENTO.texto}
-        </Link>
+        </Button>
       </div>
 
       <div className="border-b border-borde-frio">
