@@ -101,7 +101,7 @@ export function Arrepentimiento() {
                 <Input {...control("telefono")} type="tel" autoComplete="tel" maxLength={40} />
               </Campo>
               <Campo id="motivo" etiqueta="Motivo (opcional)" error={errorDeCampo(fallo?.details, "motivo")}>
-                <Textarea {...control("motivo")} maxLength={600} />
+                <Textarea {...control("motivo")} autoComplete="off" maxLength={600} />
               </Campo>
 
               <Button type="submit" disabled={enviando} className="mt-2 h-13 w-full md:w-auto md:self-start md:px-12">
