@@ -30,10 +30,16 @@ const oGuion = (valor: string | null | undefined): string =>
   valor && valor.trim() !== "" ? valor : "—";
 
 /**
- * Con el aviso de transferencia el pedido no vence (el job lo saltea), aunque
- * la API conserve la fecha original: mostrarla como plazo confundiría.
+ * @description Texto de "Reservado hasta" cuando la clienta avisó que
+ * transfirió. El aviso extiende `expiraEn` (plazo configurado en la API) y, al
+ * vencer, el pedido espera la decisión de la dueña en vez de cancelarse solo.
+ * Decir "no vence" dejaría el stock apartado para siempre sin que nadie lo note:
+ * por eso se muestra siempre la fecha.
+ * @param expiraEn Fecha de vencimiento que informa la API.
+ * @returns El texto con la fecha y qué pasa al vencer.
  */
-const TEXTO_NO_VENCE = "No vence: la clienta avisó que transfirió";
+const textoReservaConAviso = (expiraEn: string): string =>
+  `Hasta el ${formatearFechaHora(expiraEn)} (la clienta avisó que transfirió; al vencer espera tu decisión, no se cancela sola)`;
 
 /**
  * @description Bloque con título, para separar las partes del detalle.
@@ -150,7 +156,9 @@ export function DetallePedido({ pedido }: { pedido: PedidoAdminDetalle }) {
           {pedido.estadoPago === "pendiente" && pedido.expiraEn && (
             <Dato
               etiqueta="Reservado hasta"
-              valor={pago.comprobanteInformadoEn ? TEXTO_NO_VENCE : formatearFechaHora(pedido.expiraEn)}
+              valor={
+                pago.comprobanteInformadoEn ? textoReservaConAviso(pedido.expiraEn) : formatearFechaHora(pedido.expiraEn)
+              }
             />
           )}
           <Dato etiqueta="Id del pago" valor={oGuion(pago.pagoId)} />
