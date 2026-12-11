@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import { formatearPrecio } from "@/lib/formato";
+import { RECORDATORIO_CONFIRMAR_PAGO } from "@/lib/mappings";
 import type { ErrorAccionPedido } from "@/pages/Admin/Pedido.action";
 
 import { ConfirmarPago } from "./ConfirmarPago";
@@ -32,6 +33,24 @@ const ERROR_GRUPO: ErrorAccionPedido = {
   grupo: grupo as unknown as NonNullable<ErrorAccionPedido["grupo"]>,
   numeroOperacion: "ABC123",
 };
+
+describe("ConfirmarPago: recordatorio de la regla", () => {
+  it("está arriba del botón de confirmar, en el primer paso y en el segundo", () => {
+    const primero = dibujar(null);
+    const segundo = dibujar(ERROR_GRUPO);
+
+    expect(primero).toContain(RECORDATORIO_CONFIRMAR_PAGO);
+    expect(primero.indexOf(RECORDATORIO_CONFIRMAR_PAGO)).toBeLessThan(primero.indexOf("Sí, confirmar el pago"));
+    expect(segundo).toContain(RECORDATORIO_CONFIRMAR_PAGO);
+    expect(segundo.indexOf(RECORDATORIO_CONFIRMAR_PAGO)).toBeLessThan(segundo.indexOf("Es un pago compartido"));
+  });
+
+  it("dice las tres cosas de la regla, con las palabras acordadas", () => {
+    expect(RECORDATORIO_CONFIRMAR_PAGO).toBe(
+      "Antes de confirmar: mirá la transferencia en el banco, no en una captura. Si el número de operación está en tu lista de transferencias devueltas, no confirmes. Si la cuenta no es de la clienta, preguntale de quién es.",
+    );
+  });
+});
 
 describe("ConfirmarPago: segundo paso con OPERACION_YA_USADA", () => {
   it("lista cada pedido con enlace por id, su estado y su total", () => {

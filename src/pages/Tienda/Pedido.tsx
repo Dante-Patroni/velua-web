@@ -156,13 +156,15 @@ export function Pedido() {
 
         {!vencido && puedeAvisarTransferencia(pedido) && pedido.transferencia && (
           <div className="mt-6">
-            <DatosTransferencia numero={pedido.numero} datos={pedido.transferencia} expiraEn={pedido.expiraEn} />
-            {falloAviso && (
-              <p role="alert" className="mt-4 rounded-2xl border border-borde bg-crema-calida p-4 text-error">
-                {obtenerMensajeError(falloAviso.codigo, "aviso")}
-              </p>
-            )}
-            <YaTransferi estado={navegacion.state} />
+            {/* El plazo, el error del aviso y el botón van dentro del mismo recuadro que los datos. */}
+            <DatosTransferencia numero={pedido.numero} datos={pedido.transferencia} expiraEn={pedido.expiraEn}>
+              {falloAviso && (
+                <p role="alert" className="mt-4 rounded-2xl border border-borde bg-crema-calida p-4 text-error">
+                  {obtenerMensajeError(falloAviso.codigo, "aviso")}
+                </p>
+              )}
+              <YaTransferi estado={navegacion.state} />
+            </DatosTransferencia>
           </div>
         )}
 

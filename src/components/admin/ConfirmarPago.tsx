@@ -6,11 +6,27 @@ import { ErrorCampo } from "@/components/ui/ErrorCampo";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { formatearPrecio } from "@/lib/formato";
-import { ETIQUETAS_ESTADO_PAGO, ETIQUETAS_ESTADO_PEDIDO, obtenerMensajeError } from "@/lib/mappings";
+import {
+  ETIQUETAS_ESTADO_PAGO,
+  ETIQUETAS_ESTADO_PEDIDO,
+  RECORDATORIO_CONFIRMAR_PAGO,
+  obtenerMensajeError,
+} from "@/lib/mappings";
 import { falloPendiente } from "@/pages/Admin/VentaNueva.utils";
 import type { ErrorAccionPedido } from "@/pages/Admin/Pedido.action";
 
 import { errorJuntoAlBoton, esNumeroLibre, pedidoNoSuma, tieneGrupo } from "./ConfirmarPago.utils";
+
+/**
+ * Recordatorio de la regla antes de confirmar. Va justo arriba del botón, en los dos pasos.
+ */
+function Recordatorio() {
+  return (
+    <p role="note" className="rounded-lg border border-dorado-hondo bg-crema-calida p-3 text-sm text-tinta">
+      {RECORDATORIO_CONFIRMAR_PAGO}
+    </p>
+  );
+}
 
 /**
  * @description Formulario para confirmar que una transferencia entró. Pide el
@@ -128,6 +144,7 @@ export function ConfirmarPago({
             />
             <span>Revisé el banco: esta transferencia cubre este pedido y los de la lista.</span>
           </label>
+          <Recordatorio />
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={enviando} className="w-auto">
               {fetcher.state === "idle" ? "Es un pago compartido" : "Confirmando…"}
@@ -179,6 +196,7 @@ export function ConfirmarPago({
         <input type="checkbox" name="verificadoEnBanco" value="true" required className="mt-1" />
         <span>Revisé el banco y el dinero de este pedido entró.</span>
       </label>
+      <Recordatorio />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={enviando} className="w-auto">
           {fetcher.state === "idle" ? "Sí, confirmar el pago" : "Confirmando…"}

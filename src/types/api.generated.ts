@@ -80,7 +80,7 @@ export interface paths {
          *
          *     Es mas estricto que /cotizar: **nunca cobra algo distinto de lo que la clienta vio**. Si algo del carrito cambio (stock, producto despublicado, tope), responde CARRITO_DESACTUALIZADO. Si el total no coincide con `totalEsperado`, responde TOTAL_CAMBIO. En los dos casos el frontend tiene que volver a cotizar y mostrarle a la clienta que cambio.
          *
-         *     El stock queda apartado 1 hora con Mercado Pago y 24 horas con transferencia. Limitado a 10 pedidos por hora por IP: crear pedidos aparta stock, y sin limite alguien podria agotar el catalogo con pedidos falsos.
+         *     El stock queda apartado 1 hora con Mercado Pago y, con transferencia, el plazo configurado (TRANSFERENCIA_RESERVA_HORAS, 2 horas por defecto); la fecha exacta viene en expiraEn. Limitado a 10 pedidos por hora por IP: crear pedidos aparta stock, y sin limite alguien podria agotar el catalogo con pedidos falsos.
          */
         post: {
             parameters: {
@@ -141,7 +141,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description PROCESADOR_NO_CONFIGURADO: se eligió Mercado Pago y no está configurado. MEDIO_PAGO_NO_DISPONIBLE: se eligió transferencia y no hay datos bancarios válidos. En los dos casos no se crea el pedido ni se aparta stock; el frontend ofrece el otro medio. */
+                /** @description PROCESADOR_NO_CONFIGURADO: se eligió Mercado Pago y no está configurado. MEDIO_PAGO_NO_DISPONIBLE: se eligió transferencia y no hay datos bancarios válidos, o ya hay en la tienda el máximo de pedidos por transferencia sin pagar (TRANSFERENCIA_PENDIENTES_MAX, 3 por defecto; no dice cuántos). En los dos casos no se crea el pedido ni se aparta stock; el frontend ofrece el otro medio. */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -291,7 +291,7 @@ export interface paths {
         put?: never;
         /**
          * Avisar que se hizo la transferencia ("Ya transferí")
-         * @description Para un pedido por transferencia con el pago pendiente o rechazado y la reserva vigente. Extiende la reserva una sola vez: 72 horas desde el aviso (expiraEn cambia). Si vence sin que la dueña confirme el pago, el pedido no se cancela solo: espera su decisión. No aprueba el pago. Sin cuerpo: el comprobante se manda por WhatsApp. Publico: el numero funciona como llave. Tiene su propio limite, 20 por hora por IP, separado del de crear y pagar.
+         * @description Para un pedido por transferencia con el pago pendiente o rechazado y la reserva vigente. Extiende la reserva una sola vez: el plazo configurado desde el aviso (TRANSFERENCIA_AVISO_HORAS, 24 horas por defecto; expiraEn cambia). Si vence sin que la dueña confirme el pago, el pedido no se cancela solo: espera su decisión. No aprueba el pago. Sin cuerpo: el comprobante se manda por WhatsApp. Publico: el numero funciona como llave. Tiene su propio limite, 20 por hora por IP, separado del de crear y pagar.
          *     Repetir el aviso responde lo mismo y no cambia nada.
          */
         post: {
@@ -1642,7 +1642,7 @@ export interface paths {
                 query?: {
                     estadoPago?: components["schemas"]["EstadoPago"];
                     estadoPedido?: components["schemas"]["EstadoPedido"];
-                    /** @description Solo los pedidos con aviso de transferencia cuyo plazo de 72 horas venció, sin confirmar ni cancelar. Cualquier otro valor que "true" es 400. */
+                    /** @description Solo los pedidos con aviso de transferencia cuyo plazo (TRANSFERENCIA_AVISO_HORAS, 24 horas por defecto) venció, sin confirmar ni cancelar. Cualquier otro valor que "true" es 400. */
                     avisoVencido?: "true";
                     /** @description Numero de pagina, empezando en 1. */
                     pagina?: components["parameters"]["Pagina"];
@@ -3468,7 +3468,7 @@ export interface components {
              * @description Hasta cuándo queda apartado el stock. Si venció lo dice estadoPago: no usar el reloj del navegador.
              */
             expiraEn: string | null;
-            /** @description true si la clienta avisó que transfirió, pasaron las 72 horas del aviso y el pago no se confirmó ni se canceló: espera la decisión de la dueña. El job no cancela estos pedidos. Lo calcula la API: no usar el reloj del navegador. */
+            /** @description true si la clienta avisó que transfirió, pasó el plazo del aviso (TRANSFERENCIA_AVISO_HORAS, 24 horas por defecto) y el pago no se confirmó ni se canceló: espera la decisión de la dueña. El job no cancela estos pedidos. Lo calcula la API: no usar el reloj del navegador. */
             avisoVencido: boolean;
             /**
              * Format: date-time
@@ -3511,7 +3511,7 @@ export interface components {
              * @description Hasta cuándo queda apartado el stock. Si venció lo dice estadoPago: no usar el reloj del navegador.
              */
             expiraEn: string | null;
-            /** @description true si la clienta avisó que transfirió, pasaron las 72 horas del aviso y el pago no se confirmó ni se canceló: espera la decisión de la dueña. El job no cancela estos pedidos. Lo calcula la API: no usar el reloj del navegador. */
+            /** @description true si la clienta avisó que transfirió, pasó el plazo del aviso (TRANSFERENCIA_AVISO_HORAS, 24 horas por defecto) y el pago no se confirmó ni se canceló: espera la decisión de la dueña. El job no cancela estos pedidos. Lo calcula la API: no usar el reloj del navegador. */
             avisoVencido: boolean;
             /**
              * Format: date-time

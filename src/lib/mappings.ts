@@ -289,6 +289,14 @@ export const ETIQUETAS_ENTREGA: Record<MetodoEntrega, string> = {
   en_mano: "En mano",
 };
 
+/**
+ * Recordatorio fijo de "Confirmar pago recibido": la regla de
+ * ops/transferencia-tras-cancelacion.md de velua-api, a la vista donde la
+ * dueña decide. No cambia con el pedido.
+ */
+export const RECORDATORIO_CONFIRMAR_PAGO =
+  "Antes de confirmar: mirá la transferencia en el banco, no en una captura. Si el número de operación está en tu lista de transferencias devueltas, no confirmes. Si la cuenta no es de la clienta, preguntale de quién es.";
+
 /** Medios de cobro de una venta del panel, en el orden en que se ofrecen. */
 export const MEDIOS_VENTA: readonly MedioPagoPanel[] = ["efectivo", "transferencia"];
 

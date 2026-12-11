@@ -133,7 +133,7 @@ describe("DetallePedido", () => {
     expect(html).toContain("Sin movimientos.");
   });
 
-  test("con el aviso de transferencia no muestra la reserva como un plazo", () => {
+  test("con el aviso de transferencia muestra la fecha de la reserva y qué pasa al vencer, nunca \"No vence\"", () => {
     const base = detalle();
     const expiraEn = "2026-11-04T20:13:00.000Z";
     const pendiente = {
@@ -145,6 +145,7 @@ describe("DetallePedido", () => {
     const sinAviso = renderToStaticMarkup(<DetallePedido pedido={detalle(pendiente)} />);
     expect(sinAviso).toContain(formatearFechaHora(expiraEn));
     expect(sinAviso).not.toContain("No vence");
+    expect(sinAviso).not.toContain("espera tu decisión");
 
     const conAviso = renderToStaticMarkup(
       <DetallePedido
@@ -154,8 +155,10 @@ describe("DetallePedido", () => {
         })}
       />
     );
-    expect(conAviso).toContain("No vence: la clienta avisó que transfirió");
-    expect(conAviso).not.toContain(formatearFechaHora(expiraEn));
+    expect(conAviso).toContain(
+      `Hasta el ${formatearFechaHora(expiraEn)} (la clienta avisó que transfirió; al vencer espera tu decisión, no se cancela sola)`,
+    );
+    expect(conAviso).not.toContain("No vence");
   });
 
   test("el historial traduce el origen y los estados", () => {
