@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createStaticHandler, createStaticRouter, StaticRouterProvider } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
+import { formatearFechaHora } from "@/lib/formato";
 import type { PedidoPublico } from "@/types";
 
 import { Pedido } from "./Pedido";
@@ -57,6 +58,32 @@ describe("página del pedido por transferencia", () => {
     expect(html).toContain("Tienda de Prueba");
     expect(html).toContain("Ya transferí");
     expect(html).toContain("Datos para transferir");
+  });
+
+  it("dice hasta cuándo avisar y deja el botón pegado a ese texto, dentro del recuadro de los datos", async () => {
+    const html = await renderizar({});
+    const fecha = formatearFechaHora(pedidoBase.expiraEn);
+    const aviso = `Si no avisás antes del <strong>${fecha}</strong>, el pedido se cancela.`;
+
+    expect(html).toContain("Después de transferir, tocá <strong>Ya transferí</strong>.");
+    expect(html).toContain(aviso);
+    // Orden: datos, plazo, botón. Y nada entre el plazo y el botón salvo el formulario.
+    expect(html.indexOf("Datos para transferir")).toBeLessThan(html.indexOf(aviso));
+    expect(html.indexOf(aviso)).toBeLessThan(html.indexOf(">Ya transferí</button>"));
+    expect(html.slice(html.indexOf(aviso), html.indexOf(">Ya transferí</button>"))).not.toContain("</section>");
+  });
+
+  it("sin fecha de vencimiento no inventa una, pero igual avisa que se cancela", async () => {
+    const html = await renderizar({ expiraEn: null });
+
+    expect(html).toContain("Si no avisás a tiempo, el pedido se cancela.");
+    expect(html).toContain(">Ya transferí</button>");
+  });
+
+  it("con el aviso hecho ya no repite el plazo", async () => {
+    const html = await renderizar({ comprobanteInformado: true });
+
+    expect(html).not.toContain("Si no avisás");
   });
 
   it("no muestra los datos ni el botón si transferencia es null", async () => {
