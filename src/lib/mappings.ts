@@ -26,8 +26,8 @@ export const ENLACES_AYUDA: readonly Enlace[] = [
 ];
 
 /**
- * Botón de arrepentimiento (Disposición 954/2025): va en el encabezado, a la
- * vista en la primera pantalla, y también en el pie.
+ * Botón de arrepentimiento (Disposición 954/2025): va primero en los enlaces
+ * legales del pie.
  */
 export const ENLACE_ARREPENTIMIENTO: Enlace = { ruta: "/arrepentimiento", texto: "Botón de arrepentimiento" };
 

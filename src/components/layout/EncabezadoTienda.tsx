@@ -5,7 +5,7 @@ import { Menu, Search, ShoppingBasket, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useCarrito } from "@/carrito/useCarrito";
 import type { Categoria } from "@/types";
-import { ENLACE_ARREPENTIMIENTO, ENLACES_MENU_TIENDA, PROMESAS_TIENDA } from "@/lib/mappings";
+import { ENLACES_MENU_TIENDA, PROMESAS_TIENDA } from "@/lib/mappings";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/Logo-velua.png";
 import { FormBusqueda } from "./FormBusqueda";
@@ -16,8 +16,7 @@ const ID_MENU = "menu-tienda";
 const ID_BUSQUEDA = "busqueda-tienda";
 
 /**
- * @description Encabezado de la tienda: franja de promesas, botón de
- * arrepentimiento, logo, buscador,
+ * @description Encabezado de la tienda: franja de promesas, logo, buscador,
  * canasta y menú de colecciones. En el teléfono el menú y el buscador van en
  * un panel desplegable; desde md, el menú queda a la vista.
  * @param props Las colecciones activas, ya ordenadas por el backend.
@@ -56,18 +55,6 @@ export function EncabezadoTienda({ categorias }: { categorias: Categoria[] }) {
             </li>
           ))}
         </ul>
-      </div>
-
-      {/* Obligatorio a simple vista desde el primer acceso: no se esconde en el menú ni depende del ancho. */}
-      <div className="flex justify-center bg-crema-calida px-4 py-1.5 md:justify-end md:px-8">
-        <Button
-          nativeButton={false}
-          render={<Link to={ENLACE_ARREPENTIMIENTO.ruta} />}
-          onClick={cerrarPaneles}
-          className="font-bold"
-        >
-          {ENLACE_ARREPENTIMIENTO.texto}
-        </Button>
       </div>
 
       <div className="border-b border-borde-frio">
