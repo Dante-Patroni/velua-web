@@ -37,8 +37,8 @@ export const ENLACE_ARREPENTIMIENTO: Enlace = { ruta: "/arrepentimiento", texto:
  */
 export const ENLACES_LEGALES: readonly Enlace[] = [
   ENLACE_ARREPENTIMIENTO,
-  { ruta: "/terminos", texto: "Términos y condiciones" },
-  { ruta: "/privacidad", texto: "Política de privacidad" },
+  { ruta: "/informacion", texto: "Términos y condiciones" },
+  { ruta: "/informacion#privacidad", texto: "Política de privacidad" },
 ];
 
 /** Navegación del panel. */
