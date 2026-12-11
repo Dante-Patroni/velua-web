@@ -210,13 +210,13 @@ Esta es la diferencia estructural con el proyecto anterior: acá lo público es 
 /pedido/:numero         seguimiento
 /la-marca
 /arrepentimiento
-/terminos  /privacidad  /cambios
+/informacion  /cambios   (/terminos y /privacidad redirigen a /informacion)
 ```
 
 **Slugs reservados.** Las rutas fijas le ganan a `/:categoria`, así que una
 colección con el mismo slug quedaría inaccesible. Ninguna colección puede
 llamarse `productos`, `catalogo`, `buscar`, `carrito`, `checkout`, `pedido`, `la-marca`,
-`arrepentimiento`, `terminos`, `privacidad`, `cambios` ni `admin`. Si se suma
+`arrepentimiento`, `informacion`, `terminos`, `privacidad`, `cambios` ni `admin`. Si se suma
 una ruta fija, se suma a esta lista.
 
 **Rama admin**, con `authLoader` y `AdminLayout`, cargada con `React.lazy`:

@@ -1,4 +1,4 @@
-import type { RouteObject } from "react-router-dom";
+import { redirect, type RouteObject } from "react-router-dom";
 
 import { TiendaLayout } from "@/components/layout/TiendaLayout";
 import {
@@ -8,8 +8,7 @@ import {
 } from "@/components/layout/TiendaLayout.action";
 import { ErrorTienda } from "@/pages/Errores/ErrorTienda";
 import { Cambios } from "@/pages/Legales/Cambios";
-import { Privacidad } from "@/pages/Legales/Privacidad";
-import { Terminos } from "@/pages/Legales/Terminos";
+import { Informacion } from "@/pages/Legales/Informacion";
 import { Arrepentimiento } from "@/pages/Tienda/Arrepentimiento";
 import { enviarArrepentimiento } from "@/pages/Tienda/Arrepentimiento.action";
 import { Buscar } from "@/pages/Tienda/Buscar";
@@ -57,8 +56,10 @@ export const rutasTienda: RouteObject[] = [
           { path: "pedido/:numero", Component: Pedido, loader: cargarPedido, action: gestionarPedido },
           { path: "la-marca", Component: LaMarca },
           { path: "arrepentimiento", Component: Arrepentimiento, action: enviarArrepentimiento },
-          { path: "terminos", Component: Terminos },
-          { path: "privacidad", Component: Privacidad },
+          { path: "informacion", Component: Informacion },
+          // Los enlaces viejos siguen funcionando: Términos y Privacidad viven en /informacion.
+          { path: "terminos", loader: () => redirect("/informacion") },
+          { path: "privacidad", loader: () => redirect("/informacion#privacidad") },
           { path: "cambios", Component: Cambios },
           {
             // Cualquier URL que no coincide con nada, por ejemplo /a/b.
