@@ -11,6 +11,7 @@ import { Cambios } from "@/pages/Legales/Cambios";
 import { Privacidad } from "@/pages/Legales/Privacidad";
 import { Terminos } from "@/pages/Legales/Terminos";
 import { Arrepentimiento } from "@/pages/Tienda/Arrepentimiento";
+import { enviarArrepentimiento } from "@/pages/Tienda/Arrepentimiento.action";
 import { Buscar } from "@/pages/Tienda/Buscar";
 import { cargarBusqueda } from "@/pages/Tienda/Buscar.action";
 import { Carrito } from "@/pages/Tienda/Carrito";
@@ -55,7 +56,7 @@ export const rutasTienda: RouteObject[] = [
           { path: "checkout", Component: Checkout, loader: cargarCheckout, action: enviarPedido },
           { path: "pedido/:numero", Component: Pedido, loader: cargarPedido, action: gestionarPedido },
           { path: "la-marca", Component: LaMarca },
-          { path: "arrepentimiento", Component: Arrepentimiento },
+          { path: "arrepentimiento", Component: Arrepentimiento, action: enviarArrepentimiento },
           { path: "terminos", Component: Terminos },
           { path: "privacidad", Component: Privacidad },
           { path: "cambios", Component: Cambios },

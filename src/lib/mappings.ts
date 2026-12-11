@@ -26,11 +26,17 @@ export const ENLACES_AYUDA: readonly Enlace[] = [
 ];
 
 /**
+ * Botón de arrepentimiento (Disposición 954/2025): va primero en los enlaces
+ * legales del pie.
+ */
+export const ENLACE_ARREPENTIMIENTO: Enlace = { ruta: "/arrepentimiento", texto: "Botón de arrepentimiento" };
+
+/**
  * Enlaces legales del pie. El botón de arrepentimiento es obligatorio y va
  * primero, a la vista desde cualquier página.
  */
 export const ENLACES_LEGALES: readonly Enlace[] = [
-  { ruta: "/arrepentimiento", texto: "Botón de arrepentimiento" },
+  ENLACE_ARREPENTIMIENTO,
   { ruta: "/terminos", texto: "Términos y condiciones" },
   { ruta: "/privacidad", texto: "Política de privacidad" },
 ];
@@ -509,6 +515,11 @@ export const MENSAJES_ERROR: { general: Record<CodigoError, string> } & Record<
   confirmacionSinGrupo: {
     GRUPO_CAMBIO:
       "Ese número ya no lo usa ningún otro pedido. Revisá el banco y confirmá este pedido solo.",
+  },
+
+  arrepentimiento: {
+    LIMITE_SUPERADO:
+      "Recibimos muchas solicitudes desde tu conexión. Esperá unos minutos y volvé a probar.",
   },
 
   cuenta: {
