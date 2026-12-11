@@ -30,6 +30,13 @@ export function DatosTransferencia({ numero, datos, expiraEn, children }: DatosT
     <div className="rounded-2xl border border-borde bg-crema-clara p-5 md:p-6">
       <h2 className="font-display text-2xl font-medium text-tinta">Datos para transferir</h2>
 
+      {/* En el teléfono los datos ocupan más de una pantalla: el plazo se ve arriba, sin bajar hasta el botón. La fecha sale de expiraEn. */}
+      {children && expiraEn && (
+        <p className="mt-2 text-base font-medium text-tinta">
+          Tenés hasta el {formatearFechaHora(expiraEn)} para transferir y tocar “Ya transferí” (abajo).
+        </p>
+      )}
+
       <dl className="mt-2">
         <DatoCopiable etiqueta="Alias" mostrar={datos.alias} />
         <DatoCopiable etiqueta="CBU" mostrar={datos.cbu} />

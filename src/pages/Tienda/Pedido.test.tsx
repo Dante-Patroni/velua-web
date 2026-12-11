@@ -73,10 +73,21 @@ describe("página del pedido por transferencia", () => {
     expect(html.slice(html.indexOf(aviso), html.indexOf(">Ya transferí</button>"))).not.toContain("</section>");
   });
 
+  it("repite el plazo en una línea corta arriba de los datos, con la misma fecha de expiraEn", async () => {
+    const html = await renderizar({});
+    const fecha = formatearFechaHora(pedidoBase.expiraEn);
+    const linea = `Tenés hasta el ${fecha} para transferir y tocar “Ya transferí” (abajo).`;
+
+    expect(html).toContain(linea);
+    expect(html.indexOf("Datos para transferir")).toBeLessThan(html.indexOf(linea));
+    expect(html.indexOf(linea)).toBeLessThan(html.indexOf("velua.prueba.mp"));
+  });
+
   it("sin fecha de vencimiento no inventa una, pero igual avisa que se cancela", async () => {
     const html = await renderizar({ expiraEn: null });
 
     expect(html).toContain("Si no avisás a tiempo, el pedido se cancela.");
+    expect(html).not.toContain("Tenés hasta el");
     expect(html).toContain(">Ya transferí</button>");
   });
 
@@ -84,6 +95,7 @@ describe("página del pedido por transferencia", () => {
     const html = await renderizar({ comprobanteInformado: true });
 
     expect(html).not.toContain("Si no avisás");
+    expect(html).not.toContain("Tenés hasta el");
   });
 
   it("no muestra los datos ni el botón si transferencia es null", async () => {
