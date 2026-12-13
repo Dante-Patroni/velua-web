@@ -171,6 +171,8 @@ describe("formulariosVisibles", () => {
       cancelacion: true,
       aviso: true,
       confirmacion: true,
+      cobro: false,
+      medio: false,
     });
   });
 
@@ -180,6 +182,8 @@ describe("formulariosVisibles", () => {
       cancelacion: false,
       aviso: false,
       confirmacion: false,
+      cobro: false,
+      medio: false,
     });
   });
 
@@ -205,6 +209,8 @@ describe("erroresSinBoton", () => {
     cancelacion: false,
     aviso: false,
     confirmacion: false,
+    cobro: false,
+    medio: false,
   };
 
   test("el aviso rechazado desde una pestaña vieja se muestra aunque su botón ya no esté", () => {
@@ -240,5 +246,51 @@ describe("erroresSinBoton", () => {
       deAvance,
       deConfirmacion,
     ]);
+  });
+});
+
+describe("accionesDelPedido: venta en persona", () => {
+  const enPersona = (cambios: Partial<DatosAcciones> = {}) =>
+    pedido({ canal: "panel", medioPago: "efectivo", estadoPago: "pendiente", ...cambios });
+
+  test("efectivo pendiente ofrece registrar el cobro y cambiar a transferencia", () => {
+    const acciones = accionesDelPedido(enPersona());
+
+    expect(acciones.registrarCobro).toBe(true);
+    expect(acciones.cambiarMedioA).toBe("transferencia");
+  });
+
+  test("transferencia pendiente solo ofrece cambiar a efectivo: se confirma con Confirmar pago recibido", () => {
+    const acciones = accionesDelPedido(enPersona({ medioPago: "transferencia" }));
+
+    expect(acciones.registrarCobro).toBe(false);
+    expect(acciones.cambiarMedioA).toBe("efectivo");
+    expect(acciones.confirmarPago).toBe(true);
+  });
+
+  test.each([undefined, "tienda"] as const)("con canal %s no ofrece ninguna de las dos", (canal) => {
+    const acciones = accionesDelPedido(enPersona({ canal }));
+
+    expect(acciones.registrarCobro).toBe(false);
+    expect(acciones.cambiarMedioA).toBeNull();
+  });
+
+  test.each([
+    { estadoPago: "aprobado" as const },
+    { estadoPago: "rechazado" as const },
+    { estadoPedido: "cancelado" as const },
+    { medioPago: "mercadopago" as const },
+  ])("con %j no ofrece ninguna de las dos", (cambios) => {
+    const acciones = accionesDelPedido(enPersona(cambios));
+
+    expect(acciones.registrarCobro).toBe(false);
+    expect(acciones.cambiarMedioA).toBeNull();
+  });
+
+  test("solo el admin ve los formularios", () => {
+    const acciones = accionesDelPedido(enPersona());
+
+    expect(formulariosVisibles(acciones, true)).toMatchObject({ cobro: true, medio: true });
+    expect(formulariosVisibles(acciones, false)).toMatchObject({ cobro: false, medio: false });
   });
 });

@@ -350,3 +350,46 @@ describe("AccionesPedido: transferencia", () => {
   });
 });
 
+
+describe("AccionesPedido: venta en persona", () => {
+  /** Venta del panel pendiente. `canal` todavía no está en los tipos generados. */
+  const enPersona = (
+    cambios: Partial<PedidoAdminDetalle> = {},
+    extra: { canal?: "panel" | "tienda" } = { canal: "panel" },
+  ) => ({ ...cancelable({ medioPago: "efectivo", ...cambios }), ...extra }) as PedidoAdminDetalle;
+
+  test("efectivo: «Registrar cobro» pregunta por el total de la API y lo manda como totalVisto", () => {
+    const html = acciones(enPersona());
+
+    expect(html).toContain("Registrar cobro");
+    expect(html).toContain("¿Cobraste ");
+    expect(html.replace(/&nbsp;|00a0/g, " ")).toContain(formatearPrecio("39350.00").replace(/00a0/g, " ") + " en efectivo?");
+    expect(html).toContain('value="cobrarEfectivo"');
+    expect(html).toMatch(/<input type="hidden" name="totalVisto" value="39350.00"/);
+    expect(html).toContain("Cambiar a transferencia");
+    expect(html).toContain('value="transferencia"');
+  });
+
+  test("transferencia: no hay «Registrar cobro», sí «Cambiar a efectivo» y el Confirmar pago recibido de siempre", () => {
+    const html = acciones(enPersona({ medioPago: "transferencia" }));
+
+    expect(html).not.toContain("Registrar cobro");
+    expect(html).toContain("Cambiar a efectivo");
+    expect(html).toContain("Confirmar pago recibido");
+  });
+
+  test.each([undefined, "tienda"] as const)("con canal %s no muestra ninguno de los dos botones", (canal) => {
+    const html = acciones(enPersona({}, { canal }));
+
+    expect(html).not.toContain("Registrar cobro");
+    expect(html).not.toContain("Cambiar a transferencia");
+    expect(html).not.toContain("Venta en persona");
+  });
+
+  test("el operador no ve los botones: piden PAGOS_CONFIRMAR", () => {
+    const html = acciones(enPersona(), "operador");
+
+    expect(html).not.toContain("Registrar cobro");
+    expect(html).not.toContain("Cambiar a transferencia");
+  });
+});

@@ -125,6 +125,8 @@ export const MENSAJES_AVISO: Record<MotivoAviso, (aviso: AvisoCotizacion) => str
     `${nombreEnAviso(aviso)} ya no está disponible. Lo quitamos de tu canasta.`,
   PRODUCTO_INACTIVO: (aviso) =>
     `${nombreEnAviso(aviso)} ya no está disponible. Lo quitamos de tu canasta.`,
+  CATEGORIA_INACTIVA: (aviso) =>
+    `${nombreEnAviso(aviso)} ya no está disponible. Lo quitamos de tu canasta.`,
   PROXIMAMENTE: (aviso) => {
     const fecha = formatearDiaMes(aviso.disponibleDesde);
 
@@ -162,6 +164,8 @@ export const MENSAJES_AVISO_VENTA: Record<MotivoAviso, (aviso: AvisoCotizacion) 
     `${nombreEnAviso(aviso)}: esa variante está desactivada. Quitala de la venta.`,
   PRODUCTO_INACTIVO: (aviso) =>
     `${nombreEnAviso(aviso)} está despublicado. Quitalo de la venta.`,
+  CATEGORIA_INACTIVA: (aviso) =>
+    `${nombreEnAviso(aviso)} está en una colección desactivada. Quitalo de la venta.`,
   PROXIMAMENTE: (aviso) => {
     const fecha = formatearDiaMes(aviso.disponibleDesde);
 
@@ -476,6 +480,11 @@ export const MENSAJES_ERROR: { general: Record<CodigoError, string> } & Record<
     PEDIDO_NO_PAGABLE:
       "Este pedido ya no admite cambios en el pago: no es por transferencia, está cancelado o el pago fue devuelto. Recargá la página para ver su estado.",
     PEDIDO_YA_PAGADO: "El pago de este pedido ya está confirmado.",
+    // Venta en persona: registrar el cobro y cambiar el medio de pago.
+    TOTAL_CAMBIO: "El total del pedido cambió desde que lo viste. Revisalo y volvé a confirmar el cobro.",
+    COMPROBANTE_INFORMADO:
+      "La compradora avisó que transfirió. Revisá el banco y confirmá que el dinero no llegó antes de cambiar el medio.",
+    MEDIO_PAGO_NO_DISPONIBLE: "Ese medio de cobro no está disponible por ahora.",
   },
 
   // "Ya transferí": el aviso de una transferencia desde la página del pedido.

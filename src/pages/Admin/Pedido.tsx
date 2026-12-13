@@ -1,6 +1,7 @@
 import { Link, useFetcher, useLoaderData } from "react-router-dom";
 import { useAuth } from "@/auth/useAuth";
 import { ConfirmarPago } from "@/components/admin/ConfirmarPago";
+import { VentaEnPersona } from "@/components/admin/VentaEnPersona";
 import { Button } from "@/components/ui/Button";
 import { ErrorCampo } from "@/components/ui/ErrorCampo";
 import { Input } from "@/components/ui/Input";
@@ -233,6 +234,8 @@ export function AccionesPedido({ pedido }: { pedido: PedidoAdminDetalle }) {
   const cancelacion = useFetcher<ErrorAccionPedido | null>();
   const aviso = useFetcher<ErrorAccionPedido | null>();
   const confirmacion = useFetcher<ErrorAccionPedido | null>();
+  const cobro = useFetcher<ErrorAccionPedido | null>();
+  const medio = useFetcher<ErrorAccionPedido | null>();
 
   const acciones = accionesDelPedido(pedido);
   const esAdmin = usuario.rol === "admin";
@@ -241,7 +244,8 @@ export function AccionesPedido({ pedido }: { pedido: PedidoAdminDetalle }) {
   const mostrarTransferencia = visibles.aviso || visibles.confirmacion;
   // Mientras viaja cualquier petición, ningún botón se puede apretar: ni el
   // mismo dos veces ni otro que contradiga al primero.
-  const enviando = [avance, cancelacion, aviso, confirmacion].some((f) => f.state !== "idle");
+  const mostrarVentaEnPersona = visibles.cobro || visibles.medio;
+  const enviando = [avance, cancelacion, aviso, confirmacion, cobro, medio].some((f) => f.state !== "idle");
 
   const errorAvance = avance.data ?? undefined;
   const errorCancelacion = cancelacion.data ?? undefined;
@@ -253,6 +257,8 @@ export function AccionesPedido({ pedido }: { pedido: PedidoAdminDetalle }) {
       cancelacion: errorCancelacion,
       aviso: errorAviso,
       confirmacion: errorConfirmacion,
+      cobro: cobro.data ?? undefined,
+      medio: medio.data ?? undefined,
     },
     visibles,
   );
@@ -263,6 +269,7 @@ export function AccionesPedido({ pedido }: { pedido: PedidoAdminDetalle }) {
     acciones.avance === null &&
     !mostrarCancelacion &&
     !mostrarTransferencia &&
+    !mostrarVentaEnPersona &&
     errores.length === 0
   ) {
     return null;
@@ -347,6 +354,20 @@ export function AccionesPedido({ pedido }: { pedido: PedidoAdminDetalle }) {
               <ConfirmarPago total={pedido.totales.total} fetcher={confirmacion} enviando={enviando} />
             </details>
           )}
+        </div>
+      )}
+
+      {mostrarVentaEnPersona && (
+        <div className={acciones.avance !== null || mostrarTransferencia ? "mt-4 border-t border-borde pt-4" : undefined}>
+          <VentaEnPersona
+            total={pedido.totales.total}
+            acciones={acciones}
+            mostrarCobro={visibles.cobro}
+            mostrarMedio={visibles.medio}
+            cobro={cobro}
+            medio={medio}
+            enviando={enviando}
+          />
         </div>
       )}
 

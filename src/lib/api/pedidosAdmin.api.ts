@@ -1,8 +1,12 @@
 import { apiFetch } from "@/lib/apiFetch";
 import type {
     AvisoRegistrado,
+    CambioMedioEntrada,
+    CambioMedioResultado,
     CancelacionEntrada,
     CancelacionResultado,
+    CobroEfectivoEntrada,
+    CobroEfectivoResultado,
     ConfirmacionPagoEntrada,
     ConfirmacionPagoResultado,
     EstadoPago,
@@ -139,4 +143,41 @@ export const confirmarPago = (id: number, entrada: ConfirmacionPagoEntrada) =>
                   }
                 : {}),
         }),
+    });
+
+/**
+ * @description Registra que se cobró en efectivo una venta en persona que
+ * había quedado pendiente. Solo admin. La vendedora manda el total que vio en
+ * el botón: si no coincide con el del pedido, la API no aprueba y responde con
+ * el total actual. El total no se calcula acá: es el que vino de la API.
+ * @param id Id del pedido, ya validado como entero positivo.
+ * @param entrada `cobroConfirmado: true` y `totalVisto`, tal como lo mostró la API.
+ * @returns Si se registró y el número. `registrado: false` (motivo YA_COBRADO)
+ *   si ya estaba cobrada: no es un error.
+ * @throws {ErrorApi} DATOS_INVALIDOS (400); PEDIDO_NO_PAGABLE, TOTAL_CAMBIO
+ *   (details.totalActual) o CONFLICTO_REINTENTABLE (409); NO_ENCONTRADO;
+ *   401 sin sesión, 403 sin PAGOS_CONFIRMAR.
+ */
+export const registrarCobroEfectivo = (id: number, entrada: CobroEfectivoEntrada) =>
+    apiFetch<CobroEfectivoResultado>(`/admin/pedidos/${id}/cobro-efectivo`, {
+        method: "POST",
+        body: JSON.stringify({ cobroConfirmado: true, totalVisto: entrada.totalVisto }),
+    });
+
+/**
+ * @description Cambia el medio de pago de una venta en persona pendiente, entre
+ * efectivo y transferencia. Solo admin. El total no cambia nunca.
+ * @param id Id del pedido, ya validado como entero positivo.
+ * @param entrada Medio nuevo y `confirmaSinPago`, que solo debe ser true si la
+ *   dueña confirmó que revisó el banco y el dinero de la transferencia no llegó.
+ * @returns Si cambió y el número. `cambiado: false` (motivo MISMO_MEDIO) si ya
+ *   tenía ese medio.
+ * @throws {ErrorApi} DATOS_INVALIDOS (400); PEDIDO_NO_PAGABLE o
+ *   COMPROBANTE_INFORMADO (409); MEDIO_PAGO_NO_DISPONIBLE (503); NO_ENCONTRADO;
+ *   401 sin sesión, 403 sin PAGOS_CONFIRMAR.
+ */
+export const cambiarMedioPago = (id: number, entrada: CambioMedioEntrada) =>
+    apiFetch<CambioMedioResultado>(`/admin/pedidos/${id}/medio-pago`, {
+        method: "PATCH",
+        body: JSON.stringify({ medioPago: entrada.medioPago, confirmaSinPago: entrada.confirmaSinPago }),
     });
