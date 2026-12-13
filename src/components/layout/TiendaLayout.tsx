@@ -4,6 +4,7 @@ import { CarritoProvider } from "@/carrito/CarritoContext";
 import type { cargarTiendaLayout } from "./TiendaLayout.action";
 import { EncabezadoTienda } from "./EncabezadoTienda";
 import { PieTienda } from "./PieTienda";
+import { ScrollAlAncla } from "./ScrollAlAncla";
 
 /**
  * @description Layout de la tienda pública: encabezado, contenido y pie. El
@@ -25,6 +26,7 @@ export function TiendaLayout() {
 
         <PieTienda categorias={categorias} />
         <ScrollRestoration />
+        <ScrollAlAncla />
       </div>
     </CarritoProvider>
   );
