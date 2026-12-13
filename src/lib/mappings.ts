@@ -22,7 +22,7 @@ export type EnlaceAdmin = Enlace & { soloAdmin?: boolean };
 /** Columna de ayuda del pie de la tienda. */
 export const ENLACES_AYUDA: readonly Enlace[] = [
   { ruta: "/la-marca", texto: "La marca" },
-  { ruta: "/cambios", texto: "Cambios y devoluciones" },
+  { ruta: "/informacion#devoluciones", texto: "Devoluciones" },
 ];
 
 /**

@@ -210,7 +210,7 @@ Esta es la diferencia estructural con el proyecto anterior: acá lo público es 
 /pedido/:numero         seguimiento
 /la-marca
 /arrepentimiento
-/informacion  /cambios   (/terminos y /privacidad redirigen a /informacion)
+/informacion   (/terminos, /privacidad y /cambios redirigen a /informacion)
 ```
 
 **Slugs reservados.** Las rutas fijas le ganan a `/:categoria`, así que una

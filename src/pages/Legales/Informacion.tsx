@@ -79,7 +79,7 @@ export function Informacion() {
           </ul>
         </Seccion>
 
-        <Seccion titulo="Botón de arrepentimiento">
+        <Seccion id="devoluciones" titulo="Arrepentimiento y devoluciones">
           <p>
             Podés arrepentirte de la compra dentro de los <strong className="font-medium text-tinta">10 días corridos</strong>{" "}
             desde que recibís el producto, sin explicar el motivo y sin costo: los gastos de devolución los paga Veluá.

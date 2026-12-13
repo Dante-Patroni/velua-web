@@ -7,7 +7,6 @@ import {
   revalidarTiendaLayout,
 } from "@/components/layout/TiendaLayout.action";
 import { ErrorTienda } from "@/pages/Errores/ErrorTienda";
-import { Cambios } from "@/pages/Legales/Cambios";
 import { Informacion } from "@/pages/Legales/Informacion";
 import { Arrepentimiento } from "@/pages/Tienda/Arrepentimiento";
 import { enviarArrepentimiento } from "@/pages/Tienda/Arrepentimiento.action";
@@ -60,7 +59,7 @@ export const rutasTienda: RouteObject[] = [
           // Los enlaces viejos siguen funcionando: Términos y Privacidad viven en /informacion.
           { path: "terminos", loader: () => redirect("/informacion") },
           { path: "privacidad", loader: () => redirect("/informacion#privacidad") },
-          { path: "cambios", Component: Cambios },
+          { path: "cambios", loader: () => redirect("/informacion#devoluciones") },
           {
             // Cualquier URL que no coincide con nada, por ejemplo /a/b.
             path: "*",
