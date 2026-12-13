@@ -128,6 +128,7 @@ describe("MENSAJES_AVISO", () => {
     "SIN_STOCK",
     "AJUSTADO_POR_STOCK",
     "AJUSTADO_POR_TOPE",
+    "CATEGORIA_INACTIVA",
   ] as const;
 
   it("tiene un mensaje para cada motivo del contrato", () => {
@@ -276,6 +277,7 @@ describe("MENSAJES_AVISO_VENTA", () => {
     "SIN_STOCK",
     "AJUSTADO_POR_STOCK",
     "AJUSTADO_POR_TOPE",
+    "CATEGORIA_INACTIVA",
   ] as const;
 
   it("tiene un mensaje para cada motivo del contrato", () => {
