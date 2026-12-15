@@ -22,7 +22,7 @@ export type EnlaceAdmin = Enlace & { soloAdmin?: boolean };
 /** Columna de ayuda del pie de la tienda. */
 export const ENLACES_AYUDA: readonly Enlace[] = [
   { ruta: "/la-marca", texto: "La marca" },
-  { ruta: "/cambios", texto: "Cambios y devoluciones" },
+  { ruta: "/informacion#devoluciones", texto: "Devoluciones" },
 ];
 
 /**
@@ -37,8 +37,8 @@ export const ENLACE_ARREPENTIMIENTO: Enlace = { ruta: "/arrepentimiento", texto:
  */
 export const ENLACES_LEGALES: readonly Enlace[] = [
   ENLACE_ARREPENTIMIENTO,
-  { ruta: "/terminos", texto: "Términos y condiciones" },
-  { ruta: "/privacidad", texto: "Política de privacidad" },
+  { ruta: "/informacion", texto: "Términos y condiciones" },
+  { ruta: "/informacion#privacidad", texto: "Política de privacidad" },
 ];
 
 /** Navegación del panel. */
