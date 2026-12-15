@@ -83,10 +83,12 @@ describe("página del pedido por transferencia", () => {
     expect(html.indexOf(linea)).toBeLessThan(html.indexOf("velua.prueba.mp"));
   });
 
-  it("sin fecha de vencimiento no inventa una, pero igual avisa que se cancela", async () => {
+  it("sin fecha de vencimiento solo pide avisar, sin hablar de plazo ni de cancelación", async () => {
     const html = await renderizar({ expiraEn: null });
 
-    expect(html).toContain("Si no avisás a tiempo, el pedido se cancela.");
+    expect(html).toContain("Después de transferir, tocá <strong>Ya transferí</strong> para avisarnos.");
+    expect(html).not.toContain("cancela");
+    expect(html).not.toContain("a tiempo");
     expect(html).not.toContain("Tenés hasta el");
     expect(html).toContain(">Ya transferí</button>");
   });

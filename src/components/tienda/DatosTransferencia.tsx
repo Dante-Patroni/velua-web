@@ -52,13 +52,13 @@ export function DatosTransferencia({ numero, datos, expiraEn, children }: DatosT
         <>
           {/* El plazo es lo que decide si el pedido sigue en pie: va a la vista, junto al botón, no en letra chica. */}
           <p role="note" className="mt-5 rounded-xl border border-dorado-hondo bg-crema-calida p-4 text-base text-tinta">
-            Después de transferir, tocá <strong>Ya transferí</strong>.{" "}
+            Después de transferir, tocá <strong>Ya transferí</strong>
             {expiraEn ? (
               <>
-                Si no avisás antes del <strong>{formatearFechaHora(expiraEn)}</strong>, el pedido se cancela.
+                . Si no avisás antes del <strong>{formatearFechaHora(expiraEn)}</strong>, el pedido se cancela.
               </>
             ) : (
-              "Si no avisás a tiempo, el pedido se cancela."
+              " para avisarnos."
             )}
           </p>
           {children}
