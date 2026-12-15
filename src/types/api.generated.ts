@@ -3566,6 +3566,11 @@ export interface components {
             id: number;
             /** @example VEL-4K7Q2X */
             numero: string;
+            /**
+             * @description Por dónde entró: tienda (la clienta compró en la web) o panel (venta en persona). Sirve para mostrar u ocultar «Registrar cobro» y «Cambiar medio de pago»; quien decide es la API, que responde 409 PEDIDO_NO_PAGABLE si la venta no es del panel.
+             * @enum {string}
+             */
+            canal: "tienda" | "panel";
             /** Format: date-time */
             creadoEn: string;
             /**
@@ -3609,6 +3614,11 @@ export interface components {
             id: number;
             /** @example VEL-4K7Q2X */
             numero: string;
+            /**
+             * @description Por dónde entró: tienda (la clienta compró en la web) o panel (venta en persona). Sirve para mostrar u ocultar «Registrar cobro» y «Cambiar medio de pago»; quien decide es la API, que responde 409 PEDIDO_NO_PAGABLE si la venta no es del panel.
+             * @enum {string}
+             */
+            canal: "tienda" | "panel";
             /** Format: date-time */
             creadoEn: string;
             /**

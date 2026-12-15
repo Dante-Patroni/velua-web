@@ -3,15 +3,9 @@ import type { EstadoPedido, PedidoAdminDetalle } from "@/types";
 import type { ErrorAccionPedido, IntencionPreparacion } from "./Pedido.action";
 
 /** Lo que hace falta del pedido para decidir qué botones mostrar. */
-export type DatosAcciones = Pick<PedidoAdminDetalle, "estadoPago" | "estadoPedido" | "medioPago"> & {
+export type DatosAcciones = Pick<PedidoAdminDetalle, "canal" | "estadoPago" | "estadoPedido" | "medioPago"> & {
   entrega: Pick<PedidoAdminDetalle["entrega"], "metodo">;
   pago: Pick<PedidoAdminDetalle["pago"], "tieneLinkMercadoPago" | "comprobanteInformadoEn">;
-  /**
-   * Por dónde se hizo la venta. Opcional hasta que la API publique el campo en el
-   * detalle: sin él, ninguna acción de venta en persona se ofrece. Cuando los
-   * tipos lo traigan, pasa a ser un `Pick` de PedidoAdminDetalle.
-   */
-  canal?: "tienda" | "panel";
 };
 
 /** Qué botones muestra el detalle del pedido. */
@@ -84,7 +78,7 @@ export function accionesDelPedido(pedido: DatosAcciones): AccionesPedido {
 
   // Venta en persona con el pago pendiente: la única que admite cobrar en efectivo
   // desde acá o cambiar de medio. Una transferencia en persona se confirma con
-  // "Confirmar pago recibido". Mismas condiciones que la API; sin `canal`, nada.
+  // "Confirmar pago recibido". Mismas condiciones que la API.
   const ventaEnPersonaAbierta =
     pedido.canal === "panel" && pedido.estadoPago === "pendiente" && pedido.estadoPedido !== "cancelado";
 

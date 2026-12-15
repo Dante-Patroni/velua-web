@@ -15,6 +15,7 @@ const ATAQUE_ESCAPADO = "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;";
 const detalle = (cambios: Partial<PedidoAdminDetalle> = {}): PedidoAdminDetalle => ({
   id: 12,
   numero: "VEL-4K7Q2X",
+  canal: "tienda",
   creadoEn: "2026-10-20T15:00:00.000Z",
   clienteNombre: "Lucía Fernández",
   total: "39350.00",
@@ -352,7 +353,7 @@ describe("AccionesPedido: transferencia", () => {
 
 
 describe("AccionesPedido: venta en persona", () => {
-  /** Venta del panel pendiente. `canal` todavía no está en los tipos generados. */
+  /** Venta del panel pendiente. `canal: undefined` simula una respuesta sin el campo. */
   const enPersona = (
     cambios: Partial<PedidoAdminDetalle> = {},
     extra: { canal?: "panel" | "tienda" } = { canal: "panel" },

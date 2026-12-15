@@ -12,6 +12,7 @@ import {
 
 /** Pedido nuevo, pagado, con envío y sin link de Mercado Pago. */
 const pedido = (cambios: Partial<DatosAcciones> = {}): DatosAcciones => ({
+  canal: "tienda",
   estadoPago: "aprobado",
   estadoPedido: "nuevo",
   medioPago: "mercadopago",

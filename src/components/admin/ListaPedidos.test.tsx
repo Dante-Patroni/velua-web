@@ -9,6 +9,7 @@ import { ListaPedidos } from "./ListaPedidos";
 
 /** Fila de ejemplo, con lo que se cambie en cada test. */
 const fila = (cambios: Partial<PedidoAdminFila> = {}): PedidoAdminFila => ({
+  canal: "tienda",
   id: 12,
   numero: "VEL-4K7Q2X",
   creadoEn: "2026-10-20T15:00:00.000Z",
