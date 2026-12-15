@@ -19,5 +19,6 @@
 - [ ] **¿Cómo se muestra lo que viene de afuera?** Sin `dangerouslySetInnerHTML`. Un `href` o `src` armado con datos no puede ser `javascript:`; el texto de un enlace va con `encodeURIComponent`, y los externos con `rel="noopener noreferrer"` (`noreferrer` evita mandar la URL del pedido).
 - [ ] **¿Los errores se muestran por código?** Mensajes desde `mappings.ts`, nunca el texto de la API ni detalles internos.
 - [ ] **¿Qué queda en el navegador?** Ni tokens ni datos de clientas en `localStorage`, en la URL ni en `console.log` (el carrito guarda solo ids y cantidades). Las variables `VITE_` son públicas: nunca un secreto; si falta una, la pantalla no promete lo que no puede cumplir.
+- [ ] **¿Toca el escaneo de secretos?** Si el PR modifica el job `secretos` de `ci.yml`, o agrega `.gitleaksignore`, `.gitleaks.toml` o un comentario `gitleaks:allow`: por qué, y qué hallazgo concreto se acepta (fingerprint). El job ignora esos archivos y comentarios; silenciar algo exige cambiar el job.
 - [ ] **¿Dependencias nuevas?** Justificadas y con `npm audit`.
 - [ ] **¿Algún test falla si saco el control?** Quitá el control (comentalo o invertí la condición), corré Vitest y confirmá que al menos un test se pone en rojo. Después restauralo. Anotá cuántos fallaron.
