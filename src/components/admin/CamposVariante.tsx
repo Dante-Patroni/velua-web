@@ -10,6 +10,8 @@ type Props = {
   /** Avisa el precio para que la vista previa lo refleje. Solo la primera variante. */
   alCambiarPrecio?: (precio: string, anterior: string) => void;
   details?: Record<string, string>;
+  /** False deja precio, precio anterior y peso de solo lectura y sin enviarse. */
+  editarPreciosYPeso: boolean;
 };
 
 /**
@@ -49,15 +51,18 @@ function ErrorVariante({
 
 /**
  * @description Campos de una variante: presentación, precio, precio anterior,
- * stock y código. Los mismos sirven para crear y para editar; lo que cambia es
- * el prefijo de los nombres y quién los envuelve.
+ * stock, código y peso. Los mismos sirven para crear y para editar; lo que cambia
+ * es el prefijo de los nombres y quién los envuelve.
+ *
+ * Al editar, cada campo que se puede cambiar lleva oculto el valor con el que se
+ * cargó, para que la action mande solo lo que cambió.
  *
  * El precio va como texto con teclado numérico, nunca `type="number"`: acá se
  * escribe con coma, y un input numérico la rechaza o la interpreta distinto
  * según la configuración del sistema. El valor viaja tal cual y lo normaliza
  * el backend.
  *
- * @param props Prefijo, valores iniciales, avisador de precio y errores.
+ * @param props Prefijo, valores iniciales, avisador de precio, errores y permiso.
  * @returns Los campos de la variante.
  */
 export function CamposVariante({
@@ -65,6 +70,7 @@ export function CamposVariante({
   variante,
   alCambiarPrecio,
   details,
+  editarPreciosYPeso,
 }: Props) {
   const campo = (nombre: string) => `${prefijo}${nombre}`;
   const id = (nombre: string) => `${prefijo}${nombre}`.replace(/\./g, "-");
@@ -84,8 +90,28 @@ export function CamposVariante({
     alCambiarPrecio(leer("precio"), leer("precioAnterior"));
   };
 
+  /** Nombre del campo si se puede editar; sin nombre, no viaja. */
+  const siEdita = (nombre: string) => (editarPreciosYPeso ? campo(nombre) : undefined);
+  const soloLectura = editarPreciosYPeso ? "mt-1" : "mt-1 bg-crema-calida text-texto-tenue";
+
   return (
     <div className="grid gap-4 sm:grid-cols-2">
+      {variante &&
+        [
+          ["nombre", variante.nombre],
+          ["sku", variante.sku],
+          ["stock", variante.stock],
+          ...(editarPreciosYPeso
+            ? [
+                ["precio", variante.precio],
+                ["precioAnterior", variante.precioAnterior],
+                ["pesoGramos", variante.pesoGramos],
+              ]
+            : []),
+        ].map(([nombre, valor]) => (
+          <input key={nombre} type="hidden" name={`original.${nombre}`} value={valor ?? ""} />
+        ))}
+
       <div className="sm:col-span-2">
         <Label htmlFor={id("nombre")}>Presentación</Label>
         <Input
@@ -108,13 +134,14 @@ export function CamposVariante({
         <Label htmlFor={id("precio")}>Precio</Label>
         <Input
           id={id("precio")}
-          name={campo("precio")}
-          required
+          name={siEdita("precio")}
+          required={editarPreciosYPeso}
+          readOnly={!editarPreciosYPeso}
           type="text"
           inputMode="decimal"
           defaultValue={variante?.precio ?? ""}
           placeholder="8500"
-          className="mt-1"
+          className={soloLectura}
           onChange={informarPrecio}
         />
         <ErrorVariante details={details} prefijo={prefijo} campo="precio" />
@@ -124,17 +151,20 @@ export function CamposVariante({
         <Label htmlFor={id("precioAnterior")}>Precio anterior</Label>
         <Input
           id={id("precioAnterior")}
-          name={campo("precioAnterior")}
+          name={siEdita("precioAnterior")}
+          readOnly={!editarPreciosYPeso}
           type="text"
           inputMode="decimal"
           defaultValue={variante?.precioAnterior ?? ""}
-          placeholder="Solo si está en oferta"
-          className="mt-1"
+          placeholder={editarPreciosYPeso ? "Solo si está en oferta" : undefined}
+          className={soloLectura}
           onChange={informarPrecio}
         />
-        <p className="mt-1 text-xs text-texto-tenue">
-          Tiene que ser mayor que el precio actual. Dejalo vacío si no hay oferta.
-        </p>
+        {editarPreciosYPeso && (
+          <p className="mt-1 text-xs text-texto-tenue">
+            Tiene que ser mayor que el precio actual. Dejalo vacío si no hay oferta.
+          </p>
+        )}
         <ErrorVariante details={details} prefijo={prefijo} campo="precioAnterior" />
       </div>
 
@@ -164,6 +194,32 @@ export function CamposVariante({
         />
         <ErrorVariante details={details} prefijo={prefijo} campo="sku" />
       </div>
+
+      <div>
+        <Label htmlFor={id("pesoGramos")}>Peso (g)</Label>
+        <Input
+          id={id("pesoGramos")}
+          name={siEdita("pesoGramos")}
+          readOnly={!editarPreciosYPeso}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={5000}
+          step={1}
+          defaultValue={variante?.pesoGramos ?? ""}
+          className={`${soloLectura} lining-nums tabular-nums`}
+        />
+        {editarPreciosYPeso && (
+          <p className="mt-1 text-xs text-texto-tenue">Pesá el producto armado, con su envoltorio.</p>
+        )}
+        <ErrorVariante details={details} prefijo={prefijo} campo="pesoGramos" />
+      </div>
+
+      {!editarPreciosYPeso && (
+        <p className="text-sm text-texto-suave sm:col-span-2">
+          Solo el administrador puede cambiar el precio y el peso.
+        </p>
+      )}
     </div>
   );
 }

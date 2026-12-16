@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Form,
   Link,
+  Navigate,
   useActionData,
   useFetcher,
   useLoaderData,
@@ -10,6 +11,8 @@ import {
 } from "react-router-dom";
 import { ArrowLeft, Check, Trash2 } from "lucide-react";
 
+import { permisosCatalogo } from "@/auth/permisosCatalogo";
+import { useAuth } from "@/auth/useAuth";
 import { DatosProducto } from "@/components/admin/DatosProducto";
 import { VariantesExistentes, VariantesNuevas } from "@/components/admin/Variantes";
 import { VistaPrevia } from "@/components/admin/VistaPrevia";
@@ -83,6 +86,7 @@ export function Producto() {
   const navegacion = useNavigation();
   const [parametros] = useSearchParams();
   const borrado = useFetcher();
+  const permisos = permisosCatalogo(useAuth().usuario.rol);
 
   const [previa, setPrevia] = useState(() => vistaPreviaInicial(producto));
   const [confirmandoBorrado, setConfirmandoBorrado] = useState(false);
@@ -109,6 +113,8 @@ export function Producto() {
   const alCambiarPrecio = (precio: string, precioAnterior: string) =>
     setPrevia((p) => ({ ...p, precio, precioAnterior }));
 
+  if (!editando && !permisos.crear) return <Navigate to="/admin/productos" replace />;
+
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-6">
       <Link
@@ -131,7 +137,7 @@ export function Producto() {
           )}
         </div>
 
-        {editando && (
+        {editando && (producto.activo || permisos.activar) && (
           <Form method="post">
             <input type="hidden" name="intencion" value="estado-producto" />
             <input type="hidden" name="activo" value={String(!producto.activo)} />
