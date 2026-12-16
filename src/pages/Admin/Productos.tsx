@@ -7,6 +7,8 @@ import {
 } from "react-router-dom";
 import { AlertTriangle, ImageOff, Search } from "lucide-react";
 
+import { permisosCatalogo } from "@/auth/permisosCatalogo";
+import { useAuth } from "@/auth/useAuth";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -112,7 +114,8 @@ function Filtros({ categorias }: { categorias: DatosProductos["categorias"] }) {
 /**
  * @description Botón que publica o despublica un producto sin salir de la tabla.
  * Usa fetcher y no Form: así el envío no cuenta como navegación, la página no
- * parpadea, y cada fila tiene su propio estado de envío.
+ * parpadea, y cada fila tiene su propio estado de envío. Quien no puede publicar
+ * ve el estado de un producto despublicado como texto, sin botón.
  * @param props Datos del producto.
  * @param props.producto Fila del listado.
  * @returns El formulario con el botón.
@@ -120,6 +123,16 @@ function Filtros({ categorias }: { categorias: DatosProductos["categorias"] }) {
 function BotonEstado({ producto }: { producto: ProductoAdminFila }) {
   const fetcher = useFetcher();
   const enviando = fetcher.state !== "idle";
+  const permisos = permisosCatalogo(useAuth().usuario.rol);
+
+  if (!producto.activo && !permisos.activar) {
+    return (
+      <span className="flex items-center gap-2 px-2 py-1 text-sm text-texto-suave">
+        <span aria-hidden className="size-2 rounded-full bg-texto-tenue" />
+        Despublicado
+      </span>
+    );
+  }
 
   return (
     <fetcher.Form method="post">
@@ -196,6 +209,8 @@ export function Productos() {
   const { listado, categorias, filtros } = useLoaderData() as DatosProductos;
   const { datos, meta } = listado;
 
+  const permisos = permisosCatalogo(useAuth().usuario.rol);
+
   const sinFotos = datos.filter((p) => p.cantidadImagenes === 0).length;
 
   return (
@@ -219,12 +234,14 @@ export function Productos() {
           </p>
         </div>
 
-        <Link
-          to="/admin/productos/nuevo"
-          className="inline-flex w-auto items-center justify-center rounded-md bg-tinta px-4 py-2 text-sm font-medium text-crema-clara hover:bg-texto-suave"
-        >
-          Agregar producto
-        </Link>
+        {permisos.crear && (
+          <Link
+            to="/admin/productos/nuevo"
+            className="inline-flex w-auto items-center justify-center rounded-md bg-tinta px-4 py-2 text-sm font-medium text-crema-clara hover:bg-texto-suave"
+          >
+            Agregar producto
+          </Link>
+        )}
       </header>
 
       <section className="rounded-lg border border-borde bg-crema-clara p-4">

@@ -6,6 +6,7 @@ import {
   accionFicha,
   cargarFicha,
   leerCambiosProducto,
+  leerCambiosVariante,
   leerProductoNuevo,
   leerVariante,
 } from "@/pages/Admin/Producto.action";
@@ -188,6 +189,57 @@ describe("leerCambiosProducto", () => {
   });
 });
 
+/** Formulario de una presentación sin tocar: cada campo con su valor original. */
+const sinCambios: Record<string, string> = {
+  nombre: "100 g",
+  sku: "",
+  precio: "8500.00",
+  precioAnterior: "",
+  stock: "5",
+  pesoGramos: "",
+};
+
+const formularioVariante = (cambios: Record<string, string> = {}) =>
+  form(
+    Object.entries(sinCambios).flatMap(([campo, valor]): Array<[string, string]> => [
+      [`original.${campo}`, valor],
+      [campo, cambios[campo] ?? valor],
+    ]),
+  );
+
+describe("leerCambiosVariante", () => {
+  it("sin cambios no manda ningún campo", () => {
+    expect(leerCambiosVariante(formularioVariante())).toEqual({});
+  });
+
+  it("al guardar el stock no reenvía el precio", () => {
+    expect(leerCambiosVariante(formularioVariante({ stock: "3" }))).toEqual({ stock: 3 });
+  });
+
+  it("manda el precio como texto y el peso como número", () => {
+    expect(leerCambiosVariante(formularioVariante({ precio: "9000,50", pesoGramos: "120" }))).toEqual({
+      precio: "9000,50",
+      pesoGramos: 120,
+    });
+  });
+
+  it("vaciar un dato que se puede borrar manda null", () => {
+    const datos = form([
+      ["original.sku", "VEL-1"], ["sku", ""],
+      ["original.precioAnterior", "9900.00"], ["precioAnterior", ""],
+      ["original.pesoGramos", "120"], ["pesoGramos", ""],
+    ]);
+
+    expect(leerCambiosVariante(datos)).toEqual({ sku: null, precioAnterior: null, pesoGramos: null });
+  });
+
+  it("un campo que el formulario no manda (el operador no tiene precio) no viaja", () => {
+    const datos = form([["original.stock", "5"], ["stock", "4"]]);
+
+    expect(leerCambiosVariante(datos)).toEqual({ stock: 4 });
+  });
+});
+
 /** Ids que llegan de la URL ya decodificados por react-router. */
 const IDS_INVALIDOS = ["../categorias", "1/../../categorias", "..%2Fcategorias", "12abc", "0", "1e2"];
 
@@ -298,6 +350,18 @@ describe("accionFicha", () => {
     ]);
 
     expect(api.actualizarVariante).toHaveBeenCalledWith(12, 5, expect.anything());
+  });
+
+  it("guardar una presentación sin cambios no llama a la API", async () => {
+    const resultado = await ejecutar("12", [
+      ["intencion", "guardar-variante"],
+      ["varianteId", "5"],
+      ["original.stock", "5"],
+      ["stock", "5"],
+    ]);
+
+    expect(resultado).toBeNull();
+    expect(api.actualizarVariante).not.toHaveBeenCalled();
   });
 
   it("crear no necesita id", async () => {

@@ -19,6 +19,7 @@ import type {
   CategoriaAdmin,
   ProductoAdmin,
   ProductoCambios,
+  VarianteCambios,
   VarianteEntrada,
 } from "@/types";
 
@@ -165,6 +166,42 @@ export function leerCambiosProducto(datos: FormData): ProductoCambios {
 }
 
 /**
+ * @description Arma los cambios de una presentación: solo los campos que la
+ * persona modificó. El formulario manda, junto a cada campo, el valor con el que
+ * se cargó (`original.<campo>`); lo que quedó igual no viaja. Así el precio no se
+ * reenvía al guardar el stock, ni se pisa el stock al corregir un nombre. Un campo
+ * que el rol no puede editar no tiene nombre en el formulario y tampoco viaja.
+ * @param datos Datos del formulario.
+ * @returns Los campos a modificar. Vacío si no se cambió nada.
+ */
+export function leerCambiosVariante(datos: FormData): VarianteCambios {
+  const cambiado = (campo: string): string | undefined => {
+    const valor = datos.get(campo);
+    if (valor === null) return undefined;
+    const actual = String(valor).trim();
+    const original = datos.get(`original.${campo}`);
+    return original !== null && actual === String(original).trim() ? undefined : actual;
+  };
+
+  const cambios: VarianteCambios = {};
+  const nombre = cambiado("nombre");
+  const sku = cambiado("sku");
+  const precio = cambiado("precio");
+  const precioAnterior = cambiado("precioAnterior");
+  const stock = cambiado("stock");
+  const pesoGramos = cambiado("pesoGramos");
+
+  if (nombre !== undefined) cambios.nombre = nombre;
+  if (sku !== undefined) cambios.sku = sku || null;
+  if (precio !== undefined) cambios.precio = precio;
+  if (precioAnterior !== undefined) cambios.precioAnterior = precioAnterior || null;
+  if (stock !== undefined) cambios.stock = Number(stock);
+  if (pesoGramos !== undefined) cambios.pesoGramos = pesoGramos === "" ? null : Number(pesoGramos);
+
+  return cambios;
+}
+
+/**
  * @description Lee el id de variante que manda el formulario.
  * @param datos Datos del formulario.
  * @returns El id como número, o null si no es válido.
@@ -217,13 +254,10 @@ export async function accionFicha({ params, request }: ActionFunctionArgs) {
         if (varianteId === null) {
           return { codigo: "DATOS_INVALIDOS", intencion } satisfies ErrorFicha;
         }
-        await actualizarVariante(productoId, varianteId, {
-          nombre: texto(datos, "nombre"),
-          sku: texto(datos, "sku") ?? null,
-          precio: texto(datos, "precio"),
-          precioAnterior: texto(datos, "precioAnterior") ?? null,
-          stock: datos.has("stock") ? Number(datos.get("stock")) : undefined,
-        });
+        const cambios = leerCambiosVariante(datos);
+        if (Object.keys(cambios).length > 0) {
+          await actualizarVariante(productoId, varianteId, cambios);
+        }
         return null;
       }
 

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useFetcher } from "react-router-dom";
 import { Plus, Trash2 } from "lucide-react";
 
+import { permisosCatalogo, type PermisosCatalogo } from "@/auth/permisosCatalogo";
+import { useAuth } from "@/auth/useAuth";
 import { Button } from "@/components/ui/Button";
 import { CamposVariante } from "./CamposVariante";
 import type { ProductoAdmin, VarianteAdmin } from "@/types";
@@ -52,7 +54,9 @@ export function VariantesNuevas({
             )}
           </div>
 
+          {/* Crear un producto es solo del admin: la ficha no llega acá sin ese permiso. */}
           <CamposVariante
+            editarPreciosYPeso
             prefijo={`variantes.${posicion}.`}
             details={details}
             alCambiarPrecio={posicion === 0 ? alCambiarPrecio : undefined}
@@ -91,14 +95,17 @@ export function VariantesNuevas({
  * @param props.variante Variante a editar.
  * @param props.esUnicaActiva Si es la única activa del producto.
  * @param props.alCambiarPrecio Avisa el precio para la vista previa. Solo la primera.
+ * @param props.permisos Lo que el rol puede hacer.
  * @returns La tarjeta con los campos y sus botones.
  */
 function VarianteExistente({
   variante,
   esUnicaActiva,
   alCambiarPrecio,
+  permisos,
 }: {
   variante: VarianteAdmin;
+  permisos: PermisosCatalogo;
   esUnicaActiva: boolean;
   alCambiarPrecio?: (precio: string, anterior: string) => void;
 }) {
@@ -127,30 +134,43 @@ function VarianteExistente({
           )}
         </h3>
 
-        <estado.Form method="post">
-          <input type="hidden" name="intencion" value="estado-variante" />
-          <input type="hidden" name="varianteId" value={variante.id} />
-          <input type="hidden" name="activa" value={String(!variante.activa)} />
-          <button
-            type="submit"
-            disabled={cambiandoEstado || (variante.activa && esUnicaActiva)}
-            title={
-              variante.activa && esUnicaActiva
-                ? "No se puede desactivar la única presentación activa: el producto quedaría visible sin nada que comprar"
-                : undefined
-            }
-            className="text-sm text-dorado-texto underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-texto-tenue disabled:no-underline"
-          >
-            {variante.activa ? "Desactivar" : "Activar"}
-          </button>
-        </estado.Form>
+        {(variante.activa || permisos.activar) && (
+          <estado.Form method="post">
+            <input type="hidden" name="intencion" value="estado-variante" />
+            <input type="hidden" name="varianteId" value={variante.id} />
+            <input type="hidden" name="activa" value={String(!variante.activa)} />
+            <button
+              type="submit"
+              disabled={cambiandoEstado || (variante.activa && esUnicaActiva)}
+              title={
+                variante.activa && esUnicaActiva
+                  ? "No se puede desactivar la única presentación activa: el producto quedaría visible sin nada que comprar"
+                  : undefined
+              }
+              className="text-sm text-dorado-texto underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-texto-tenue disabled:no-underline"
+            >
+              {variante.activa ? "Desactivar" : "Activar"}
+            </button>
+          </estado.Form>
+        )}
       </div>
 
       <guardado.Form method="post" className="flex flex-col gap-4">
         <input type="hidden" name="intencion" value="guardar-variante" />
         <input type="hidden" name="varianteId" value={variante.id} />
 
+        {/* La clave cambia cuando cambian los datos guardados: los campos se vuelven
+            a cargar y se comparan contra lo que la API tiene ahora. */}
         <CamposVariante
+          key={JSON.stringify([
+            variante.nombre,
+            variante.sku,
+            variante.precio,
+            variante.precioAnterior,
+            variante.stock,
+            variante.pesoGramos,
+          ])}
+          editarPreciosYPeso={permisos.editarPreciosYPeso}
           variante={variante}
           details={error?.details}
           alCambiarPrecio={alCambiarPrecio}
@@ -186,6 +206,7 @@ export function VariantesExistentes({
   producto: ProductoAdmin;
   alCambiarPrecio?: (precio: string, anterior: string) => void;
 }) {
+  const permisos = permisosCatalogo(useAuth().usuario.rol);
   const [agregando, setAgregando] = useState(false);
   const nueva = useFetcher();
 
@@ -208,10 +229,11 @@ export function VariantesExistentes({
           variante={v}
           esUnicaActiva={activas === 1 && v.activa}
           alCambiarPrecio={i === 0 ? alCambiarPrecio : undefined}
+          permisos={permisos}
         />
       ))}
 
-      {agregando ? (
+      {!permisos.crear ? null : agregando ? (
         <nueva.Form
           method="post"
           className="flex flex-col gap-4 rounded-lg border border-lavanda bg-crema-clara p-5"
@@ -219,7 +241,7 @@ export function VariantesExistentes({
           <input type="hidden" name="intencion" value="agregar-variante" />
           <h3 className="font-display text-xl text-tinta">Presentación nueva</h3>
 
-          <CamposVariante details={error?.details} />
+          <CamposVariante editarPreciosYPeso details={error?.details} />
 
           <div className="flex items-center gap-3">
             <Button type="submit" disabled={nueva.state !== "idle"} className="w-auto">
