@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { FetcherWithComponents } from "react-router-dom";
 
 import { Button } from "@/components/ui/Button";
@@ -51,6 +52,16 @@ export function VentaEnPersona({
   const nuevoMedio = acciones.cambiarMedioA;
   const preguntaBanco = errorMedio?.codigo === "COMPROBANTE_INFORMADO";
 
+  // El estado del fetcher llega diferido: un segundo clic entra antes de que el
+  // botón se entere. Esta marca lo deshabilita en el mismo evento del envío, y se
+  // suelta cuando el fetcher vuelve a quedar libre.
+  const [cobroEnviado, setCobroEnviado] = useState(false);
+  const [estadoPrevio, setEstadoPrevio] = useState(cobro.state);
+  if (estadoPrevio !== cobro.state) {
+    setEstadoPrevio(cobro.state);
+    if (cobro.state === "idle") setCobroEnviado(false);
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <h3 className="text-sm font-medium text-tinta">Venta en persona</h3>
@@ -58,13 +69,13 @@ export function VentaEnPersona({
       {mostrarCobro && (
         <details>
           <summary className="cursor-pointer text-sm text-dorado-texto">Registrar cobro</summary>
-          <cobro.Form method="post" className="mt-3 flex flex-col gap-3">
+          <cobro.Form method="post" className="mt-3 flex flex-col gap-3" onSubmit={() => setCobroEnviado(true)}>
             <input type="hidden" name="intencion" value="cobrarEfectivo" />
             <input type="hidden" name="totalVisto" value={total} />
             <p className="text-sm text-tinta">¿Cobraste {formatearPrecio(total)} en efectivo?</p>
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" disabled={enviando} className="w-auto">
-                {cobro.state === "idle" ? "Sí, cobré" : "Guardando…"}
+              <Button type="submit" disabled={enviando || cobroEnviado} className="w-auto">
+                {cobro.state === "idle" && !cobroEnviado ? "Sí, cobré" : "Guardando…"}
               </Button>
               {errorCobro && (
                 <span role="alert" className="text-sm text-error">
