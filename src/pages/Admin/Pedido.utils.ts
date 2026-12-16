@@ -3,7 +3,7 @@ import type { EstadoPedido, PedidoAdminDetalle } from "@/types";
 import type { ErrorAccionPedido, IntencionPreparacion } from "./Pedido.action";
 
 /** Lo que hace falta del pedido para decidir qué botones mostrar. */
-export type DatosAcciones = Pick<PedidoAdminDetalle, "estadoPago" | "estadoPedido" | "medioPago"> & {
+export type DatosAcciones = Pick<PedidoAdminDetalle, "canal" | "estadoPago" | "estadoPedido" | "medioPago"> & {
   entrega: Pick<PedidoAdminDetalle["entrega"], "metodo">;
   pago: Pick<PedidoAdminDetalle["pago"], "tieneLinkMercadoPago" | "comprobanteInformadoEn">;
 };
@@ -25,6 +25,10 @@ export type AccionesPedido = {
   registrarAviso: boolean;
   /** True si se puede confirmar que el dinero de una transferencia entró. */
   confirmarPago: boolean;
+  /** True si se puede registrar el cobro en efectivo de una venta en persona. */
+  registrarCobro: boolean;
+  /** Medio al que se puede cambiar una venta en persona pendiente, o null si no se puede. */
+  cambiarMedioA: "efectivo" | "transferencia" | null;
 };
 
 /**
@@ -72,6 +76,16 @@ export function accionesDelPedido(pedido: DatosAcciones): AccionesPedido {
     pedido.estadoPedido !== "cancelado" &&
     (pedido.estadoPago === "pendiente" || pedido.estadoPago === "rechazado");
 
+  // Venta en persona con el pago pendiente: la única que admite cobrar en efectivo
+  // desde acá o cambiar de medio. Una transferencia en persona se confirma con
+  // "Confirmar pago recibido". Mismas condiciones que la API.
+  const ventaEnPersonaAbierta =
+    pedido.canal === "panel" && pedido.estadoPago === "pendiente" && pedido.estadoPedido !== "cancelado";
+
+  let cambiarMedioA: AccionesPedido["cambiarMedioA"] = null;
+  if (ventaEnPersonaAbierta && pedido.medioPago === "efectivo") cambiarMedioA = "transferencia";
+  if (ventaEnPersonaAbierta && pedido.medioPago === "transferencia") cambiarMedioA = "efectivo";
+
   return {
     avance,
     pideSeguimiento: avance === "enviar" && pedido.entrega.metodo === "envio",
@@ -79,14 +93,16 @@ export function accionesDelPedido(pedido: DatosAcciones): AccionesPedido {
     pideConfirmacionSinPago: cancelacion === "disponible" && pedido.pago.comprobanteInformadoEn !== null,
     registrarAviso: transferenciaAbierta && pedido.pago.comprobanteInformadoEn === null,
     confirmarPago: transferenciaAbierta,
+    registrarCobro: ventaEnPersonaAbierta && pedido.medioPago === "efectivo",
+    cambiarMedioA,
   };
 }
 
-/** Los cuatro formularios del bloque de acciones, cada uno con su fetcher. */
-export type FormularioAccion = "avance" | "cancelacion" | "aviso" | "confirmacion";
+/** Los formularios del bloque de acciones, cada uno con su fetcher. */
+export type FormularioAccion = "avance" | "cancelacion" | "aviso" | "confirmacion" | "cobro" | "medio";
 
 /** Orden fijo en que se muestran los errores sin botón. */
-const FORMULARIOS: readonly FormularioAccion[] = ["avance", "cancelacion", "aviso", "confirmacion"];
+const FORMULARIOS: readonly FormularioAccion[] = ["avance", "cancelacion", "aviso", "confirmacion", "cobro", "medio"];
 
 /**
  * @description Si el bloque de cancelar se dibuja: el formulario, o el botón
@@ -103,7 +119,8 @@ export function puedeVerCancelacion(acciones: AccionesPedido, esAdmin: boolean):
 
 /**
  * @description Qué formularios se dibujan, según las acciones y el rol.
- * Cancelar y lo de la transferencia son solo para admin.
+ * Cancelar, lo de la transferencia y lo de la venta en persona son solo para
+ * admin (PAGOS_CONFIRMAR).
  * @param acciones Resultado de accionesDelPedido.
  * @param esAdmin True si la sesión es de un admin.
  * @returns Si cada formulario está en la pantalla.
@@ -117,6 +134,8 @@ export function formulariosVisibles(
     cancelacion: puedeVerCancelacion(acciones, esAdmin) && acciones.cancelacion === "disponible",
     aviso: esAdmin && acciones.registrarAviso,
     confirmacion: esAdmin && acciones.confirmarPago,
+    cobro: esAdmin && acciones.registrarCobro,
+    medio: esAdmin && acciones.cambiarMedioA !== null,
   };
 }
 

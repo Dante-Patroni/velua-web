@@ -291,7 +291,7 @@ export interface paths {
         put?: never;
         /**
          * Avisar que se hizo la transferencia ("Ya transferí")
-         * @description Para un pedido por transferencia con el pago pendiente o rechazado y la reserva vigente. Extiende la reserva una sola vez: el plazo configurado desde el aviso (TRANSFERENCIA_AVISO_HORAS, 24 horas por defecto; expiraEn cambia). Si vence sin que la dueña confirme el pago, el pedido no se cancela solo: espera su decisión. No aprueba el pago. Sin cuerpo: el comprobante se manda por WhatsApp. Publico: el numero funciona como llave. Tiene su propio limite, 20 por hora por IP, separado del de crear y pagar.
+         * @description Para un pedido por transferencia con el pago pendiente o rechazado y la reserva vigente. Extiende la reserva una sola vez: el plazo configurado desde el aviso (TRANSFERENCIA_AVISO_HORAS, 24 horas por defecto; expiraEn cambia). Si vence sin que la dueña confirme el pago, el pedido no se cancela solo: espera su decisión. Un pedido sin plazo (venta en persona desde el panel) sigue sin plazo: el aviso se registra pero no le pone vencimiento. No aprueba el pago. Sin cuerpo: el comprobante se manda por WhatsApp. Publico: el numero funciona como llave. Tiene su propio limite, 20 por hora por IP, separado del de crear y pagar.
          *     Repetir el aviso responde lo mismo y no cambia nada.
          */
         post: {
@@ -1983,6 +1983,133 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/pedidos/{id}/medio-pago": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Cambiar el medio de pago de una venta en persona sin cobrar
+         * @description Solo el admin (PAGOS_CONFIRMAR). Solo ventas del panel (canal panel), entre efectivo y transferencia, con el pago pendiente y sin cancelar. Cambia solo el medio: el total y los ajustes no se recalculan, porque el precio se acordó en persona al cargar la venta. Queda un evento con los dos medios, el total y el usuario. Al sacar de transferencia una venta en la que la compradora avisó, hace falta confirmaSinPago en true; en la otra dirección no se pide. Pedir el medio que ya tiene no cambia nada.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id del recurso. */
+                    id: components["parameters"]["IdRuta"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CambioMedioEntrada"];
+                };
+            };
+            responses: {
+                /** @description Medio cambiado, o sin cambios si ya tenía ese medio */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CambioMedioResultado"];
+                    };
+                };
+                400: components["responses"]["DatosInvalidos"];
+                401: components["responses"]["NoAutorizado"];
+                403: components["responses"]["SinPermiso"];
+                404: components["responses"]["NoEncontrado"];
+                /** @description PEDIDO_NO_PAGABLE (no es una venta del panel en efectivo o transferencia, ya se cobró o está cancelada) o COMPROBANTE_INFORMADO (hubo aviso de transferencia y falta confirmaSinPago). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description MEDIO_PAGO_NO_DISPONIBLE (el medio nuevo no está habilitado en el panel). */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/admin/pedidos/{id}/cobro-efectivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar el cobro en efectivo de una venta en persona
+         * @description Solo el admin (PAGOS_CONFIRMAR). Para una venta del panel en efectivo que quedó pendiente y se cobró después. Solo con el pago pendiente y sin cancelar. La vendedora confirma el cobro y manda el total que vio (totalVisto): si no coincide con el del pedido, responde TOTAL_CAMBIO con el total actual y no aprueba. Tiene los mismos efectos que toda aprobación: el pago pasa a aprobado, queda un evento con el usuario y el total, y se encola el mail de pago confirmado si la compradora tiene email. Registrar dos veces no es un error.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id del recurso. */
+                    id: components["parameters"]["IdRuta"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CobroEfectivoEntrada"];
+                };
+            };
+            responses: {
+                /** @description Cobro registrado, o sin cambios si ya estaba cobrada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CobroEfectivoResultado"];
+                    };
+                };
+                400: components["responses"]["DatosInvalidos"];
+                401: components["responses"]["NoAutorizado"];
+                403: components["responses"]["SinPermiso"];
+                404: components["responses"]["NoEncontrado"];
+                /** @description PEDIDO_NO_PAGABLE (no es una venta del panel en efectivo, o está cancelada), TOTAL_CAMBIO (details.totalActual) o CONFLICTO_REINTENTABLE. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/pedidos/{id}/pago-confirmado": {
         parameters: {
             query?: never;
@@ -3244,10 +3371,10 @@ export interface components {
         AvisoCotizacion: {
             varianteId: number;
             /**
-             * @description Los cinco primeros sacan el producto del carrito. Los dos ultimos reducen la cantidad: AJUSTADO_POR_STOCK es un limite fisico, AJUSTADO_POR_TOPE es comercial y conviene invitar a escribir por WhatsApp.
+             * @description Los seis primeros sacan el producto del carrito. Sin sesión de panel, VARIANTE_INEXISTENTE, PRODUCTO_INACTIVO y CATEGORIA_INACTIVA llegan como VARIANTE_INACTIVA y sin nombre. Los dos ultimos reducen la cantidad: AJUSTADO_POR_STOCK es un limite fisico, AJUSTADO_POR_TOPE es comercial y conviene invitar a escribir por WhatsApp.
              * @enum {string}
              */
-            motivo: "VARIANTE_INEXISTENTE" | "VARIANTE_INACTIVA" | "PRODUCTO_INACTIVO" | "PROXIMAMENTE" | "SIN_STOCK" | "AJUSTADO_POR_STOCK" | "AJUSTADO_POR_TOPE";
+            motivo: "VARIANTE_INEXISTENTE" | "VARIANTE_INACTIVA" | "PRODUCTO_INACTIVO" | "CATEGORIA_INACTIVA" | "PROXIMAMENTE" | "SIN_STOCK" | "AJUSTADO_POR_STOCK" | "AJUSTADO_POR_TOPE";
             /** @description Nombre, para poder nombrarlo en el aviso. */
             producto?: string;
             /** @description Cantidad que habia en el carrito. */
@@ -3439,6 +3566,11 @@ export interface components {
             id: number;
             /** @example VEL-4K7Q2X */
             numero: string;
+            /**
+             * @description Por dónde entró: tienda (la clienta compró en la web) o panel (venta en persona). Sirve para mostrar u ocultar «Registrar cobro» y «Cambiar medio de pago»; quien decide es la API, que responde 409 PEDIDO_NO_PAGABLE si la venta no es del panel.
+             * @enum {string}
+             */
+            canal: "tienda" | "panel";
             /** Format: date-time */
             creadoEn: string;
             /**
@@ -3482,6 +3614,11 @@ export interface components {
             id: number;
             /** @example VEL-4K7Q2X */
             numero: string;
+            /**
+             * @description Por dónde entró: tienda (la clienta compró en la web) o panel (venta en persona). Sirve para mostrar u ocultar «Registrar cobro» y «Cambiar medio de pago»; quien decide es la API, que responde 409 PEDIDO_NO_PAGABLE si la venta no es del panel.
+             * @enum {string}
+             */
+            canal: "tienda" | "panel";
             /** Format: date-time */
             creadoEn: string;
             /**
@@ -3629,6 +3766,52 @@ export interface components {
              * @default false
              */
             confirmaSinPago: boolean;
+        };
+        CambioMedioEntrada: {
+            /**
+             * @description Medio nuevo. Nunca Mercado Pago.
+             * @enum {string}
+             */
+            medioPago: "efectivo" | "transferencia";
+            /**
+             * @description Obligatorio en true al sacar de transferencia una venta en la que la compradora avisó: confirma que se revisó el banco y el dinero no llegó. Al volver a transferencia no se pide. Solo vale el booleano, no el texto "true".
+             * @default false
+             */
+            confirmaSinPago: boolean;
+        };
+        CambioMedioResultado: {
+            /** @description False si la venta ya tenía ese medio. */
+            cambiado: boolean;
+            /** @example VEL-4K7Q2X */
+            numero: string;
+            /**
+             * @description Solo cuando cambiado es false.
+             * @enum {string}
+             */
+            motivo?: "MISMO_MEDIO";
+        };
+        CobroEfectivoEntrada: {
+            /**
+             * @description La vendedora afirma que cobró el total en efectivo. Solo vale el booleano true.
+             * @enum {boolean}
+             */
+            cobroConfirmado: true;
+            /**
+             * @description El total que vio la vendedora en el botón. Tiene que coincidir con el del pedido.
+             * @example 7650.00
+             */
+            totalVisto: string;
+        };
+        CobroEfectivoResultado: {
+            /** @description False si ya estaba cobrada. */
+            registrado: boolean;
+            /** @example VEL-4K7Q2X */
+            numero: string;
+            /**
+             * @description Solo cuando registrado es false.
+             * @enum {string}
+             */
+            motivo?: "YA_COBRADO";
         };
         AvisoRegistrado: {
             /** @description False si ya estaba avisado. */

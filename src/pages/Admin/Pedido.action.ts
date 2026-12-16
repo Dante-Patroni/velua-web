@@ -1,11 +1,13 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router-dom";
 
 import {
+  cambiarMedioPago,
   cambiarPreparacion,
   cancelarPedido,
   confirmarPago,
   obtenerPedidoAdmin,
   registrarAviso,
+  registrarCobroEfectivo,
 } from "@/lib/api/pedidosAdmin.api";
 import { esOperacionYaUsada } from "@/components/admin/ConfirmarPago.utils";
 import { ErrorApi } from "@/lib/apiFetch";
@@ -87,7 +89,8 @@ export async function cargarPedido({ params, request }: LoaderFunctionArgs): Pro
 
 /**
  * @description Action del detalle: preparar, enviar, entregar, cancelar,
- * registrar el aviso de una transferencia o confirmar su pago (con el número de
+ * registrar el aviso de una transferencia, registrar el cobro en efectivo de una
+ * venta en persona, cambiar su medio de pago o confirmar un pago (con el número de
  * operación; `confirmarPagoCompartido` es el segundo intento, después de ver los
  * otros pedidos de ese número, y reenvía lo que vio la dueña: sin esa huella no
  * sale ninguna petición). Cada botón manda un campo oculto `intencion`. Arma el
@@ -129,6 +132,29 @@ export async function accionPedido({ params, request }: ActionFunctionArgs) {
 
     if (intencion === "registrarAviso") {
       await registrarAviso(id);
+      return null;
+    }
+
+    if (intencion === "cobrarEfectivo") {
+      // Lo que viaja es el total que la dueña tenía en pantalla, tal como vino de la API.
+      const totalVisto = String(datos.get("totalVisto") ?? "").trim();
+      if (totalVisto === "") return { codigo: "DATOS_INVALIDOS", intencion } satisfies ErrorAccionPedido;
+
+      await registrarCobroEfectivo(id, { cobroConfirmado: true, totalVisto });
+      return null;
+    }
+
+    if (intencion === "cambiarMedio") {
+      const medioPago = String(datos.get("medioPago") ?? "");
+      if (medioPago !== "efectivo" && medioPago !== "transferencia") {
+        return { codigo: "DATOS_INVALIDOS", intencion } satisfies ErrorAccionPedido;
+      }
+
+      await cambiarMedioPago(id, {
+        medioPago,
+        // Booleano de verdad: solo llega en true después de que la dueña respondió la pregunta.
+        confirmaSinPago: datos.get("confirmaSinPago") === "true",
+      });
       return null;
     }
 

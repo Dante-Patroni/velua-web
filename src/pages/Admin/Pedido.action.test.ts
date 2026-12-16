@@ -2,11 +2,13 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
+  cambiarMedioPago,
   cambiarPreparacion,
   cancelarPedido,
   confirmarPago,
   obtenerPedidoAdmin,
   registrarAviso,
+  registrarCobroEfectivo,
 } from "@/lib/api/pedidosAdmin.api";
 import { ErrorApi } from "@/lib/apiFetch";
 import type { PedidoAdminDetalle } from "@/types";
@@ -14,6 +16,8 @@ import type { PedidoAdminDetalle } from "@/types";
 import { accionPedido, cargarPedido } from "./Pedido.action";
 
 vi.mock("@/lib/api/pedidosAdmin.api", () => ({
+  cambiarMedioPago: vi.fn(),
+  registrarCobroEfectivo: vi.fn(),
   cambiarPreparacion: vi.fn(),
   cancelarPedido: vi.fn(),
   confirmarPago: vi.fn(),
@@ -370,5 +374,74 @@ describe("accionPedido: transferencia", () => {
 
     expect(registrarAviso).not.toHaveBeenCalled();
     expect(confirmarPago).not.toHaveBeenCalled();
+  });
+});
+
+describe("accionPedido: venta en persona", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  test("cobrarEfectivo manda el total que vio la dueña, tal como vino, y cobroConfirmado true", async () => {
+    vi.mocked(registrarCobroEfectivo).mockResolvedValue({ registrado: true, numero: "VEL-1" });
+
+    await expect(accionPedido(envio({ intencion: "cobrarEfectivo", totalVisto: "7650.00" }))).resolves.toBeNull();
+
+    expect(registrarCobroEfectivo).toHaveBeenCalledWith(12, { cobroConfirmado: true, totalVisto: "7650.00" });
+  });
+
+  test("cobrarEfectivo sin total no llama a la API", async () => {
+    await expect(accionPedido(envio({ intencion: "cobrarEfectivo" }))).resolves.toEqual({
+      codigo: "DATOS_INVALIDOS",
+      intencion: "cobrarEfectivo",
+    });
+
+    expect(registrarCobroEfectivo).not.toHaveBeenCalled();
+  });
+
+  test("TOTAL_CAMBIO devuelve el total actual para mostrarlo", async () => {
+    vi.mocked(registrarCobroEfectivo).mockRejectedValue(
+      new ErrorApi("TOTAL_CAMBIO", 409, { totalActual: "8000.00" }),
+    );
+
+    await expect(accionPedido(envio({ intencion: "cobrarEfectivo", totalVisto: "7650.00" }))).resolves.toEqual({
+      codigo: "TOTAL_CAMBIO",
+      details: { totalActual: "8000.00" },
+      intencion: "cobrarEfectivo",
+    });
+  });
+
+  test("cambiarMedio manda el medio y confirmaSinPago false si no se confirmó", async () => {
+    vi.mocked(cambiarMedioPago).mockResolvedValue({ cambiado: true, numero: "VEL-1" });
+
+    await accionPedido(envio({ intencion: "cambiarMedio", medioPago: "transferencia" }));
+
+    expect(cambiarMedioPago).toHaveBeenCalledWith(12, { medioPago: "transferencia", confirmaSinPago: false });
+  });
+
+  test("cambiarMedio reenvía confirmaSinPago como booleano verdadero", async () => {
+    vi.mocked(cambiarMedioPago).mockResolvedValue({ cambiado: true, numero: "VEL-1" });
+
+    await accionPedido(envio({ intencion: "cambiarMedio", medioPago: "efectivo", confirmaSinPago: "true" }));
+
+    expect(cambiarMedioPago).toHaveBeenCalledWith(12, { medioPago: "efectivo", confirmaSinPago: true });
+  });
+
+  test.each(["", "mercadopago", "constructor"])("cambiarMedio con el medio %j no llama a la API", async (medioPago) => {
+    await expect(accionPedido(envio({ intencion: "cambiarMedio", medioPago }))).resolves.toEqual({
+      codigo: "DATOS_INVALIDOS",
+      intencion: "cambiarMedio",
+    });
+
+    expect(cambiarMedioPago).not.toHaveBeenCalled();
+  });
+
+  test("COMPROBANTE_INFORMADO vuelve como error para preguntarle a la dueña", async () => {
+    vi.mocked(cambiarMedioPago).mockRejectedValue(new ErrorApi("COMPROBANTE_INFORMADO", 409));
+
+    await expect(accionPedido(envio({ intencion: "cambiarMedio", medioPago: "efectivo" }))).resolves.toMatchObject({
+      codigo: "COMPROBANTE_INFORMADO",
+      intencion: "cambiarMedio",
+    });
   });
 });
