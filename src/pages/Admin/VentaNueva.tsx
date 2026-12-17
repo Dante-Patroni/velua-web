@@ -40,6 +40,7 @@ import {
   totalDelMedio,
   type LineaVenta,
 } from "./VentaNueva.utils";
+import { CotizacionCorreo } from "./CotizacionCorreo";
 import { useCotizacionVenta } from "./useCotizacionVenta";
 
 /**
@@ -110,6 +111,7 @@ function FormularioVenta({ onOtra }: FormularioVentaProps) {
   const [etiquetas, setEtiquetas] = useState<Record<number, string>>({});
   const [entrega, setEntrega] = useState<EntregaPanel>("en_mano");
   const [zona, setZona] = useState("");
+  const [cp, setCp] = useState("");
   const [medio, setMedio] = useState<MedioPagoPanel | null>(null);
   const [recotizaciones, setRecotizaciones] = useState(0);
   const [falloAtendido, setFalloAtendido] = useState<ResultadoFallo | null>(null);
@@ -245,7 +247,16 @@ function FormularioVenta({ onOtra }: FormularioVentaProps) {
               <Campo nombre="extra" etiqueta="Piso, depto u otra aclaración (opcional)" error={campo("extra")} autoComplete="off" />
               <Campo nombre="ciudad" etiqueta="Ciudad" required error={campo("ciudad")} autoComplete="off" />
               <Campo nombre="provincia" etiqueta="Provincia" required error={campo("provincia")} autoComplete="off" />
-              <Campo nombre="cp" etiqueta="Código postal" required error={campo("cp")} autoComplete="off" />
+              <Campo
+                nombre="cp"
+                etiqueta="Código postal"
+                required
+                error={campo("cp")}
+                autoComplete="off"
+                value={cp}
+                onChange={(evento) => setCp(evento.target.value)}
+              />
+              <CotizacionCorreo lineas={lineas} etiquetas={etiquetas} cp={cp} />
             </>
           )}
         </Seccion>
