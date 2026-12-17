@@ -2445,6 +2445,103 @@ export interface paths {
         };
         trace?: never;
     };
+    "/admin/envios/cotizacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cotizar un envío con el Correo
+         * @description Solo el admin (VENTAS_REGISTRAR). Con los productos y el CP, calcula la caja y el peso (de la base, nunca del navegador) y pide al Correo el precio del Clásico a domicilio y a sucursal. **No crea ni guarda nada.**
+         *
+         *     Si no se puede cotizar (Correo apagado, sin peso cargado, el pedido no entra en una caja, el Correo no responde), 200 con disponible false y el motivo: nunca un precio supuesto. 30 cotizaciones cada 15 minutos por usuario.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        items: {
+                            varianteId: number;
+                            cantidad: number;
+                        }[];
+                        /** @example 5800 */
+                        cp: string;
+                        /** @description true si lleva un set: usa la caja grande. Solo puede agrandar la caja, nunca achicarla. Se borra cuando exista H8. */
+                        cajaMinimaGrande?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Cotización, o por qué no se pudo cotizar */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            disponible: boolean;
+                            /** @description Con disponible false: DESHABILITADO, PESO_INVALIDO, NO_ENTRA, EXCEDE_LIMITES, SIN_TARIFA, CREDENCIAL_RECHAZADA, TIMEOUT, RED, RESPUESTA_INVALIDA, ERROR_CORREO o HTTP_ y el código. */
+                            motivo: string | null;
+                            paquete: {
+                                /** @example grande */
+                                caja?: string;
+                                pesoGramos?: number;
+                                altoCm?: number;
+                                anchoCm?: number;
+                                largoCm?: number;
+                            } | null;
+                            tarifas: {
+                                domicilio?: components["schemas"]["TarifaEnvio"];
+                                sucursal?: components["schemas"]["TarifaEnvio"];
+                            } | null;
+                            /** Format: date-time */
+                            validoHasta: string | null;
+                            avisos: {
+                                varianteId?: number;
+                                /** @enum {string} */
+                                codigo?: "NO_SE_VENDE" | "SIN_PESO";
+                            }[];
+                        };
+                    };
+                };
+                /** @description DATOS_INVALIDOS (con el campo), también si viene un campo de más. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["NoAutorizado"];
+                403: components["responses"]["SinPermiso"];
+                /** @description LIMITE_SUPERADO */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/categorias": {
         parameters: {
             query?: never;
@@ -3985,6 +4082,12 @@ export interface components {
              */
             motivo?: "YA_CANCELADO";
         };
+        TarifaEnvio: {
+            /** @example 5754.00 */
+            precio?: string;
+            demoraMinDias?: number;
+            demoraMaxDias?: number;
+        } | null;
     };
     responses: {
         /** @description Datos invalidos. details trae un mensaje por campo. */

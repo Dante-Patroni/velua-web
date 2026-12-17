@@ -75,6 +75,13 @@ export type VentaCotizacion = Esquemas["VentaCotizacion"];
 export type MedioPagoPanel = VentaPanelEntrada["medioPago"];
 export type EntregaPanel = VentaPanelEntrada["entrega"]["metodo"];
 
+// Cotización de envío con el Correo (panel, solo lectura). El contrato la define en
+// línea, sin esquema con nombre: se toma de la operación.
+type OperacionCotizacionEnvio = paths["/admin/envios/cotizacion"]["post"];
+export type CotizacionEnvioEntrada = NonNullable<OperacionCotizacionEnvio["requestBody"]>["content"]["application/json"];
+export type CotizacionEnvio = OperacionCotizacionEnvio["responses"][200]["content"]["application/json"];
+export type AvisoEnvio = CotizacionEnvio["avisos"][number];
+
 /** Respuesta del listado público de productos. */
 export type ListadoProductos = { datos: ProductoListado[]; meta: Meta };
 
