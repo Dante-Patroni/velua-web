@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 
+import { claveLinea } from "@/carrito/carrito.utils";
 import { useCarrito } from "@/carrito/useCarrito";
 import { useCotizacion } from "@/carrito/useCotizacion";
 import { carritoConfirmado } from "@/carrito/cotizacion.utils";
@@ -33,9 +34,9 @@ export function Carrito() {
     vaciar,
   );
 
-  const cantidadActual = new Map(items.map(({ varianteId, cantidad }) => [varianteId, cantidad]));
+  const cantidadActual = new Map(items.map((item) => [claveLinea(item), item.cantidad]));
   // Mientras se cotiza un cambio, la lista sigue mostrando lo último que respondió la API.
-  const lineas = (cotizacion?.items ?? []).filter(({ varianteId }) => cantidadActual.has(varianteId));
+  const lineas = (cotizacion?.items ?? []).filter((linea) => cantidadActual.has(claveLinea(linea)));
   const confirmado = carritoConfirmado(items, cotizacion, cargando);
 
   const vaciarTodo = () => {
@@ -88,17 +89,21 @@ export function Carrito() {
         ) : (
           <div className="mt-8 grid gap-8 md:grid-cols-[1fr_20rem] md:gap-12" aria-busy={cargando}>
             <div>
-              {lineas.map((linea, indice) => (
-                <LineaCarrito
-                  key={linea.varianteId}
-                  linea={linea}
-                  prioridad={indice === 0}
-                  cantidad={cantidadActual.get(linea.varianteId) ?? linea.cantidad}
-                  actualizando={cantidadActual.get(linea.varianteId) !== linea.cantidad}
-                  onCambiarCantidad={(cantidad) => cambiarCantidad(linea.varianteId, cantidad)}
-                  onQuitar={() => quitar(linea.varianteId)}
-                />
-              ))}
+              {lineas.map((linea, indice) => {
+                const clave = claveLinea(linea);
+
+                return (
+                  <LineaCarrito
+                    key={clave}
+                    linea={linea}
+                    prioridad={indice === 0}
+                    cantidad={cantidadActual.get(clave) ?? linea.cantidad}
+                    actualizando={cantidadActual.get(clave) !== linea.cantidad}
+                    onCambiarCantidad={(cantidad) => cambiarCantidad(clave, cantidad)}
+                    onQuitar={() => quitar(clave)}
+                  />
+                );
+              })}
               <div className="pt-4">
                 <VaciarCarrito onVaciar={vaciarTodo} />
               </div>

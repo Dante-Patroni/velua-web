@@ -6,6 +6,7 @@ import {
   contarUnidades,
   quitarItem,
 } from "./carrito.utils";
+import type { EleccionSet } from "@/types";
 import { guardarCarrito, leerCarrito } from "./carritoStorage";
 import type { ItemCarrito, ValorCarrito } from "./types";
 import { CarritoContext } from "./useCarrito";
@@ -25,17 +26,17 @@ export function CarritoProvider({ children }: { children: ReactNode }) {
   }, [items]);
 
   const agregar = useCallback(
-    (varianteId: number, cantidad = 1) =>
-      setItems((actual) => agregarItem(actual, varianteId, cantidad)),
+    (varianteId: number, cantidad = 1, elecciones?: EleccionSet[]) =>
+      setItems((actual) => agregarItem(actual, varianteId, cantidad, elecciones)),
     [],
   );
   const quitar = useCallback(
-    (varianteId: number) => setItems((actual) => quitarItem(actual, varianteId)),
+    (clave: string) => setItems((actual) => quitarItem(actual, clave)),
     [],
   );
   const cambiarCantidad = useCallback(
-    (varianteId: number, cantidad: number) =>
-      setItems((actual) => cambiarCantidadItem(actual, varianteId, cantidad)),
+    (clave: string, cantidad: number) =>
+      setItems((actual) => cambiarCantidadItem(actual, clave, cantidad)),
     [],
   );
   const reemplazar = useCallback((nuevos: ItemCarrito[]) => setItems(nuevos), []);

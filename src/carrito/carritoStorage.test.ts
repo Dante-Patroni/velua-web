@@ -190,3 +190,59 @@ describe("vaciarCarrito", () => {
     expect(() => vaciarCarrito(null)).not.toThrow();
   });
 });
+
+describe("sets en el carrito guardado", () => {
+  const set = (extra: object) => ({ varianteId: 40, cantidad: 1, ...extra });
+  const leer = (datos: unknown) => interpretarCarrito(JSON.stringify(datos));
+
+  it("conserva las elecciones, normalizadas", () => {
+    expect(leer([set({ elecciones: [{ parteId: 7, componentes: [15, 12] }] })])).toEqual([
+      { varianteId: 40, cantidad: 1, elecciones: [{ parteId: 7, componentes: [12, 15] }] },
+    ]);
+  });
+
+  it("junta el mismo set con el orden cambiado y suma cantidades", () => {
+    const carrito = leer([
+      set({ elecciones: [{ parteId: 7, componentes: [15, 12] }] }),
+      set({ cantidad: 2, elecciones: [{ parteId: 7, componentes: [12, 15] }] }),
+    ]);
+
+    expect(carrito).toHaveLength(1);
+    expect(carrito[0]?.cantidad).toBe(3);
+  });
+
+  it.each([
+    ["texto en lugar de número", [{ parteId: "7", componentes: [1] }]],
+    ["más de 5 partes", Array.from({ length: 6 }, (_, i) => ({ parteId: i + 1, componentes: [1] }))],
+    ["0 componentes", [{ parteId: 7, componentes: [] }]],
+    ["11 componentes", [{ parteId: 7, componentes: Array.from({ length: 11 }, () => 1) }]],
+    ["un precio colado", [{ parteId: 7, componentes: [1], precio: "1.00" }]],
+    ["una lista vacía", []],
+    ["algo que no es lista", "x"],
+  ])("descarta la línea entera con elecciones inválidas: %s", (_, elecciones) => {
+    expect(leer([set({ elecciones }), { varianteId: 2, cantidad: 1 }])).toEqual([
+      { varianteId: 2, cantidad: 1 },
+    ]);
+  });
+
+  it("no pasa de 30 líneas aunque sean sets distintos", () => {
+    const muchas = Array.from({ length: 40 }, (_, i) =>
+      set({ elecciones: [{ parteId: 7, componentes: [i + 1] }] }),
+    );
+
+    expect(leer(muchas)).toHaveLength(30);
+  });
+
+  it("guarda solo ids, cantidades y elecciones", () => {
+    const almacen = crearAlmacen();
+
+    guardarCarrito(
+      [{ varianteId: 40, cantidad: 1, elecciones: [{ parteId: 7, componentes: [12, 15] }], precio: "9" } as never],
+      almacen,
+    );
+
+    expect(JSON.parse(almacen.datos.get(CLAVE_CARRITO) ?? "null")).toEqual([
+      { varianteId: 40, cantidad: 1, elecciones: [{ parteId: 7, componentes: [12, 15] }] },
+    ]);
+  });
+});

@@ -270,3 +270,39 @@ describe("claveCotizacion", () => {
     expect(claveCotizacion()).not.toBe(claveCotizacion({ zonaEnvioId: 2 }));
   });
 });
+
+describe("sets en la cotización", () => {
+  const elecciones = [{ parteId: 7, componentes: [12, 15] }];
+  const lineaSet = { ...linea(40, 1), elecciones };
+
+  it("itemsDeCotizacion conserva las elecciones que normalizó la API", () => {
+    expect(itemsDeCotizacion(cotizacionCon([lineaSet]))).toEqual([
+      { varianteId: 40, cantidad: 1, elecciones },
+    ]);
+  });
+
+  it("itemsDeCotizacion ignora elecciones con forma inválida", () => {
+    const rota = { ...linea(40, 1), elecciones: [{ parteId: "7", componentes: [1] }] } as never;
+
+    expect(itemsDeCotizacion(cotizacionCon([rota]))).toEqual([{ varianteId: 40, cantidad: 1 }]);
+  });
+
+  it("coincide solo si las elecciones también son las mismas", () => {
+    const cotizacion = cotizacionCon([lineaSet]);
+
+    expect(coincideConCotizacion([{ varianteId: 40, cantidad: 1, elecciones }], cotizacion)).toBe(true);
+    expect(
+      coincideConCotizacion(
+        [{ varianteId: 40, cantidad: 1, elecciones: [{ parteId: 7, componentes: [15, 12] }] }],
+        cotizacion,
+      ),
+    ).toBe(true);
+    expect(
+      coincideConCotizacion(
+        [{ varianteId: 40, cantidad: 1, elecciones: [{ parteId: 7, componentes: [12, 12] }] }],
+        cotizacion,
+      ),
+    ).toBe(false);
+    expect(coincideConCotizacion([{ varianteId: 40, cantidad: 1 }], cotizacion)).toBe(false);
+  });
+});
