@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Form, Link, useActionData, useLoaderData, useNavigate, useNavigation } from "react-router-dom";
 
+import { claveLinea } from "@/carrito/carrito.utils";
 import { vaciarCarrito } from "@/carrito/carritoStorage";
 import { carritoConfirmado } from "@/carrito/cotizacion.utils";
 import { useCarrito } from "@/carrito/useCarrito";
 import { useCotizacion } from "@/carrito/useCotizacion";
 import { AvisosCarrito } from "@/components/tienda/AvisosCarrito";
+import { ComponentesSet } from "@/components/tienda/ComponentesSet";
+import { componentesDeCotizacion } from "@/components/tienda/ComponentesSet.utils";
 import { OpcionMedioPago } from "@/components/tienda/OpcionMedioPago";
 import { Button } from "@/components/ui/Button";
 import { ErrorCampo } from "@/components/ui/ErrorCampo";
@@ -371,13 +374,16 @@ export function Checkout() {
                 <>
                   <ul className="flex flex-col gap-3">
                     {cotizacion.items.map((linea) => (
-                      <li key={linea.varianteId} className="flex items-baseline justify-between gap-3 text-sm">
-                        <span className="text-texto-suave">
-                          {linea.productoNombre ?? "Producto"}
-                          {linea.varianteNombre ? ` · ${linea.varianteNombre}` : ""} ×{" "}
-                          <span className="lining-nums tabular-nums">{linea.cantidad}</span>
-                        </span>
-                        <Precio valor={linea.subtotal} className="font-sans text-sm font-normal" />
+                      <li key={claveLinea(linea)} className="flex flex-col gap-1 text-sm">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="text-texto-suave">
+                            {linea.productoNombre ?? "Producto"}
+                            {linea.varianteNombre ? ` · ${linea.varianteNombre}` : ""} ×{" "}
+                            <span className="lining-nums tabular-nums">{linea.cantidad}</span>
+                          </span>
+                          <Precio valor={linea.subtotal} className="font-sans text-sm font-normal" />
+                        </div>
+                        <ComponentesSet componentes={componentesDeCotizacion(linea)} cadaSet={linea.cantidad > 1} />
                       </li>
                     ))}
                   </ul>

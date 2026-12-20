@@ -167,3 +167,37 @@ describe("página del pedido por transferencia", () => {
     expect(html).not.toContain("Pagar con Mercado Pago");
   });
 });
+
+describe("página del pedido con sets", () => {
+  const item = { producto: "Set Navidad", variante: "Set", cantidad: 1, precioUnitario: "9000.00", subtotal: "9000.00" };
+  const componentes = [{ parte: "Jabones", producto: "Lavanda", variante: "100 g", cantidadPorSet: 2 }];
+
+  it("un set muestra lo que lleva", async () => {
+    const html = await renderizar({ items: [{ ...item, esSet: true, componentes }] });
+
+    expect(html).toContain("Jabones: 2 × Lavanda (100 g)");
+    expect(html).not.toContain("Cada set lleva");
+  });
+
+  it("con más de un set aclara que cada uno lleva eso", async () => {
+    const html = await renderizar({ items: [{ ...item, cantidad: 2, esSet: true, componentes }] });
+
+    expect(html).toContain("Cada set lleva:");
+  });
+
+  it("un ítem común no muestra nada extra", async () => {
+    const html = await renderizar({ items: [{ ...item, producto: "Jabón", esSet: false, componentes: [] }] });
+
+    expect(html).not.toContain("Cada set lleva");
+    expect(html).not.toContain("×  Lavanda");
+  });
+
+  it("escapa el HTML de un nombre", async () => {
+    const html = await renderizar({
+      items: [{ ...item, esSet: true, componentes: [{ ...componentes[0]!, producto: "<img src=x onerror=alert(1)>" }] }],
+    });
+
+    expect(html).not.toContain("<img src=x onerror=");
+  });
+});
+
