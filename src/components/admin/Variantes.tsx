@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useFetcher } from "react-router-dom";
+import { Link, useFetcher } from "react-router-dom";
 import { Plus, Trash2 } from "lucide-react";
 
 import { permisosCatalogo, type PermisosCatalogo } from "@/auth/permisosCatalogo";
@@ -92,6 +92,7 @@ export function VariantesNuevas({
  * la pantalla entera ni deshabilite las demás.
  *
  * @param props Datos de la variante y del producto.
+ * @param props.productoId Producto de la variante, para el enlace a su set.
  * @param props.variante Variante a editar.
  * @param props.esUnicaActiva Si es la única activa del producto.
  * @param props.alCambiarPrecio Avisa el precio para la vista previa. Solo la primera.
@@ -99,11 +100,13 @@ export function VariantesNuevas({
  * @returns La tarjeta con los campos y sus botones.
  */
 function VarianteExistente({
+  productoId,
   variante,
   esUnicaActiva,
   alCambiarPrecio,
   permisos,
 }: {
+  productoId: number;
   variante: VarianteAdmin;
   permisos: PermisosCatalogo;
   esUnicaActiva: boolean;
@@ -134,6 +137,13 @@ function VarianteExistente({
           )}
         </h3>
 
+        <div className="flex items-center gap-4">
+          <Link
+            to={`/admin/productos/${productoId}/variantes/${variante.id}/set`}
+            className="text-sm text-dorado-texto underline-offset-4 hover:underline"
+          >
+            Set
+          </Link>
         {(variante.activa || permisos.activar) && (
           <estado.Form method="post">
             <input type="hidden" name="intencion" value="estado-variante" />
@@ -153,6 +163,7 @@ function VarianteExistente({
             </button>
           </estado.Form>
         )}
+        </div>
       </div>
 
       <guardado.Form method="post" className="flex flex-col gap-4">
@@ -226,6 +237,7 @@ export function VariantesExistentes({
       {producto.variantes.map((v, i) => (
         <VarianteExistente
           key={v.id}
+          productoId={producto.id}
           variante={v}
           esUnicaActiva={activas === 1 && v.activa}
           alCambiarPrecio={i === 0 ? alCambiarPrecio : undefined}

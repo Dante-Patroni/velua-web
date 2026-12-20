@@ -1301,6 +1301,8 @@ export interface paths {
          *
          *     Solo funciona con productos que NUNCA se vendieron. Si alguna variante figura en un pedido, responde 409 con PRODUCTO_CON_VENTAS: borrarlo dejaria ese pedido apuntando a un producto que ya no existe. Para ese caso esta despublicar, que lo saca de la tienda y conserva el historial.
          *
+         *     Tampoco se borra si alguna variante esta en la lista de un set: responde 409 con PRODUCTO_EN_SET. Primero hay que sacarla de la lista del set.
+         *
          *     Requiere el permiso CATALOGO_BORRAR, que solo tiene el rol admin: el operador puede despublicar, que cubre casi todos los casos.
          */
         delete: {
@@ -1325,7 +1327,7 @@ export interface paths {
                 401: components["responses"]["NoAutorizado"];
                 403: components["responses"]["SinPermiso"];
                 404: components["responses"]["NoEncontrado"];
-                /** @description El producto tiene ventas registradas */
+                /** @description El producto tiene ventas registradas (PRODUCTO_CON_VENTAS) o esta en la lista de un set (PRODUCTO_EN_SET) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1345,7 +1347,7 @@ export interface paths {
         head?: never;
         /**
          * Editar un producto
-         * @description Solo se modifican los campos que vienen. NO toca las variantes: cada una tiene sus propios endpoints. Cambiar el nombre no cambia el slug.
+         * @description Solo se modifican los campos que vienen. NO toca las variantes: cada una tiene sus propios endpoints. Cambiar el nombre no cambia el slug. Un campo que no es de esta lista responde 400 DATOS_INVALIDOS con ese campo en `details` (por ejemplo `activo`, que se cambia en /estado): nunca 200 sin hacer nada.
          */
         patch: {
             parameters: {
@@ -1394,7 +1396,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Publicar o despublicar un producto */
+        /**
+         * Publicar o despublicar un producto
+         * @description Permisos: el admin publica y despublica. El operador (CATALOGO_DESACTIVAR) solo puede mandar `{ "activo": false }`, sin otras claves: publicar o cualquier otro cuerpo responde 403 SIN_PERMISO antes de validar.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -1507,6 +1512,8 @@ export interface paths {
         /**
          * Editar una variante
          * @description Si se cambia `precioAnterior` sin cambiar `precio`, se valida contra el precio que ya tiene la variante. Enviar `precioAnterior` en null quita la oferta.
+         *
+         *     Permisos: el admin edita todo. El operador (CATALOGO_STOCK) solo puede mandar `stock`, solo: cualquier otro campo, aunque venga junto al stock, responde 403 SIN_PERMISO antes de validar.
          */
         patch: {
             parameters: {
@@ -1573,6 +1580,8 @@ export interface paths {
         /**
          * Activar o desactivar una variante
          * @description Las variantes no se borran nunca: los pedidos historicos las referencian. Desactivada desaparece de la tienda sin perder el vinculo.
+         *
+         *     Permisos: el admin activa y desactiva. El operador (CATALOGO_DESACTIVAR) solo puede mandar `{ "activa": false }`, sin otras claves: activar o cualquier otro cuerpo responde 403 SIN_PERMISO antes de validar.
          *
          *     No se puede desactivar la ultima variante activa: quedaria un producto visible que no se puede comprar. En ese caso responde ULTIMA_VARIANTE_ACTIVA.
          */
@@ -2476,7 +2485,7 @@ export interface paths {
                         }[];
                         /** @example 5800 */
                         cp: string;
-                        /** @description true si lleva un set: usa la caja grande. Solo puede agrandar la caja, nunca achicarla. Se borra cuando exista H8. */
+                        /** @description Usa la caja grande. Solo puede agrandar la caja, nunca achicarla. Un set ya va solo a la caja grande (el servidor sabe qué es un set): este campo queda hasta sacarlo junto con la pantalla del panel. */
                         cajaMinimaGrande?: boolean;
                     };
                 };
@@ -2536,6 +2545,124 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/productos/{id}/variantes/{varianteId}/combo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver la configuración de un set
+         * @description Las partes a elegir y la lista de cada una, con el stock y si se vende hoy. Una variante sin partes no es un set (esSet false, partes vacío).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id del recurso. */
+                    id: components["parameters"]["IdRuta"];
+                    /** @description Id de la variante dentro del producto. */
+                    varianteId: components["parameters"]["VarianteIdRuta"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Configuración del set */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Combo"];
+                    };
+                };
+                400: components["responses"]["DatosInvalidos"];
+                401: components["responses"]["NoAutorizado"];
+                403: components["responses"]["SinPermiso"];
+                /** @description No existe la variante, o no es de ese producto */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        /**
+         * Guardar la configuración de un set
+         * @description Reemplaza la configuración entera, en una transacción: los ids de las partes cambian. Con partes vacío, la variante deja de ser set. Solo el admin (CATALOGO_EDITAR): la lista decide qué se entrega por el precio del set. Cada opción que entra o sale, y el total de unidades, quedan en el registro de cambios del catálogo.
+         *
+         *     Se rechaza (DATOS_INVALIDOS con el detalle): un set dentro de otro set (como opción, o una variante que ya está en la lista de otro set), el set como opción de sí mismo, una opción que no existe o no se vende, una parte sin opciones, opciones repetidas, más de 5 partes, más de 50 opciones por parte o una cantidad fuera de 1 a 10. Cualquier campo de más también. Si el problema es una opción, `details` trae además `opcion` (su id) y `motivoOpcion` (OPCION_ES_SET, OPCION_ES_EL_SET, OPCION_INEXISTENTE u OPCION_NO_SE_VENDE), para marcarla en la lista.
+         *     **Dejar de ser set** (`partes: []` sobre un set): la variante queda **inactiva**, porque su stock no se usó mientras fue set; venderla como presentación común es una decisión aparte (activarla, revisando el stock). Si era la última presentación activa, el producto se **despublica**. Las dos cosas quedan en el registro, y la respuesta las informa.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id del recurso. */
+                    id: components["parameters"]["IdRuta"];
+                    /** @description Id de la variante dentro del producto. */
+                    varianteId: components["parameters"]["VarianteIdRuta"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        partes: {
+                            /** @example Jabones */
+                            nombre: string;
+                            /** @example 2 */
+                            cantidad: number;
+                            /**
+                             * @example [
+                             *       12,
+                             *       14,
+                             *       15
+                             *     ]
+                             */
+                            opciones: number[];
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Configuración guardada, con lo que cambió además */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ComboGuardado"];
+                    };
+                };
+                400: components["responses"]["DatosInvalidos"];
+                401: components["responses"]["NoAutorizado"];
+                403: components["responses"]["SinPermiso"];
+                /** @description No existe la variante, o no es de ese producto */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2766,6 +2893,8 @@ export interface paths {
         /**
          * Activar o desactivar una categoria
          * @description Desactivar una categoria oculta de la tienda TODOS sus productos, aunque cada uno siga activo. Si tiene hijas, tambien quedan ocultas, con sus productos. La respuesta incluye cantidadProductos y cantidadHijas, y el panel tiene que informarlo antes de confirmar.
+         *
+         *     Permisos: el admin activa y desactiva. El operador (CATALOGO_DESACTIVAR) solo puede mandar `{ "activa": false }`, sin otras claves: activar o cualquier otro cuerpo responde 403 SIN_PERMISO antes de validar.
          */
         patch: {
             parameters: {
@@ -3121,8 +3250,47 @@ export interface components {
              * @example 15000.00
              */
             precioAnterior?: string | null;
-            /** @description Si la variante tiene unidades disponibles. */
+            /** @description Si la variante tiene unidades disponibles. En un set (H8-3): si se puede armar con lo que hay entre sus opciones, repitiendo; el stock propio del set no cuenta. */
             hayStock: boolean;
+            /** @description Si es un set: se compra eligiendo una opción por cada lugar de cada parte (elecciones). */
+            esSet: boolean;
+            /** @description Solo en un set; en una variante común, vacío. */
+            partes: components["schemas"]["ParteSetPublica"][];
+        };
+        /** @description Una parte de un set: se eligen `cantidad` opciones de la lista (se pueden repetir). */
+        ParteSetPublica: {
+            /**
+             * @description El parteId de las elecciones.
+             * @example 7
+             */
+            id: number;
+            /** @example Jabones */
+            nombre: string;
+            /** @example 2 */
+            cantidad: number;
+            /** @description Solo lo que se vende hoy: activo, publicado, de una categoría visible, ya a la venta y que no sea un set. Lo demás no aparece. Puede quedar vacía: entonces el set no se puede armar. */
+            opciones: components["schemas"]["OpcionSetPublica"][];
+        };
+        /** @description Una opción de una parte. Dice si hay, nunca cuánto. */
+        OpcionSetPublica: {
+            /** @example 12 */
+            varianteId: number;
+            /** @example Jabón de lavanda */
+            producto: string;
+            /** @example 100 g */
+            variante: string;
+            hayStock: boolean;
+        };
+        /** @description Lo que se eligió en un set, congelado al vender: no cambia si después se cambia el set. */
+        ComponentePedido: {
+            /** @example Jabones */
+            parte: string;
+            /** @example Jabón de lavanda */
+            producto: string;
+            /** @example 100 g */
+            variante: string;
+            /** @example 2 */
+            cantidadPorSet: number;
         };
         /** @description Imagen principal: la primera segun su orden. Null si el producto todavia no tiene fotos. */
         ProductoListado: {
@@ -3291,6 +3459,8 @@ export interface components {
             /** @example 100 */
             pesoGramos?: number | null;
             activa: boolean;
+            /** @description Si es un set (tiene partes a elegir). Un set no puede ser opción de otro: el panel no lo ofrece. */
+            esSet: boolean;
         };
         ImagenAdmin: {
             /** @example 3 */
@@ -3399,7 +3569,7 @@ export interface components {
             /** @description Al menos una. El esquema no admite productos sin variantes. */
             variantes: components["schemas"]["VarianteEntrada"][];
         };
-        /** @description Solo se modifican los campos que vienen. No toca las variantes. */
+        /** @description Solo se modifican los campos que vienen. No toca las variantes. Un campo que no es de esta lista responde 400. */
         ProductoCambios: {
             categoriaId?: number;
             nombre?: string;
@@ -3435,6 +3605,7 @@ export interface components {
                 varianteId: number;
                 /** @example 2 */
                 cantidad: number;
+                elecciones?: components["schemas"]["EleccionesSet"];
             }[];
             /** @description Sin zona, se cotiza como retiro en persona y el envio es cero. */
             zonaEnvioId?: number | null;
@@ -3444,6 +3615,18 @@ export interface components {
              */
             medioPago?: "transferencia" | "mercadopago" | null;
         };
+        /** @description Solo en un set (H8-2): una entrada por cada parte, con exactamente la cantidad que pide la parte, de la lista de esa parte. Se puede repetir un producto. El orden no importa. Dos líneas del mismo set con la misma elección son la misma línea (se rechazan); con elecciones distintas, son dos. En una variante común no va. */
+        EleccionesSet: {
+            /** @example 7 */
+            parteId: number;
+            /**
+             * @example [
+             *       12,
+             *       12
+             *     ]
+             */
+            componentes: number[];
+        }[];
         ItemCotizado: {
             varianteId: number;
             /** @example Éclat Noir */
@@ -3463,15 +3646,27 @@ export interface components {
             precioUnitario: string;
             /** @example 17000.00 */
             subtotal: string;
+            /** @description Solo en un set: lo elegido, normalizado. Identifica la línea. */
+            elecciones?: components["schemas"]["EleccionesSet"];
+            /** @description Solo en un set: lo que va adentro, por parte. Es lo que se congela en el pedido. */
+            componentes?: {
+                /** @example Jabones */
+                parteNombre?: string;
+                varianteId?: number;
+                producto?: string;
+                variante?: string;
+                /** @example 2 */
+                cantidadPorSet?: number;
+            }[];
         };
         /** @description Algo que cambio respecto de lo que la persona tenia en el carrito. */
         AvisoCotizacion: {
             varianteId: number;
             /**
-             * @description Los seis primeros sacan el producto del carrito. Sin sesión de panel, VARIANTE_INEXISTENTE, PRODUCTO_INACTIVO y CATEGORIA_INACTIVA llegan como VARIANTE_INACTIVA y sin nombre. Los dos ultimos reducen la cantidad: AJUSTADO_POR_STOCK es un limite fisico, AJUSTADO_POR_TOPE es comercial y conviene invitar a escribir por WhatsApp.
+             * @description Los nueve primeros sacan el producto del carrito. Sin sesión de panel, VARIANTE_INEXISTENTE, PRODUCTO_INACTIVO, CATEGORIA_INACTIVA y SET_SIN_ELECCION llegan como VARIANTE_INACTIVA y sin nombre. Sets: SET_SIN_ELECCION, la línea de un set no trae lo elegido; ELECCION_INVALIDA, lo elegido no corresponde al set (o el set cambió: hay que volver a elegir), o una variante común trae elecciones; COMPONENTE_NO_DISPONIBLE, algo elegido no se vende hoy. SIN_STOCK y los ajustes miran, en un set, el stock de lo elegido. Los dos ultimos reducen la cantidad: AJUSTADO_POR_STOCK es un limite fisico, AJUSTADO_POR_TOPE es comercial y conviene invitar a escribir por WhatsApp.
              * @enum {string}
              */
-            motivo: "VARIANTE_INEXISTENTE" | "VARIANTE_INACTIVA" | "PRODUCTO_INACTIVO" | "CATEGORIA_INACTIVA" | "PROXIMAMENTE" | "SIN_STOCK" | "AJUSTADO_POR_STOCK" | "AJUSTADO_POR_TOPE";
+            motivo: "VARIANTE_INEXISTENTE" | "VARIANTE_INACTIVA" | "PRODUCTO_INACTIVO" | "CATEGORIA_INACTIVA" | "SET_SIN_ELECCION" | "ELECCION_INVALIDA" | "COMPONENTE_NO_DISPONIBLE" | "PROXIMAMENTE" | "SIN_STOCK" | "AJUSTADO_POR_STOCK" | "AJUSTADO_POR_TOPE";
             /** @description Nombre, para poder nombrarlo en el aviso. */
             producto?: string;
             /** @description Cantidad que habia en el carrito. */
@@ -3536,6 +3731,7 @@ export interface components {
             items: {
                 varianteId: number;
                 cantidad: number;
+                elecciones?: components["schemas"]["EleccionesSet"];
             }[];
             cliente: {
                 /** @example Lucía Fernández */
@@ -3625,11 +3821,14 @@ export interface components {
             /** Format: date-time */
             creadoEn?: string;
             items?: {
-                producto?: string;
-                variante?: string;
-                cantidad?: number;
-                precioUnitario?: string;
-                subtotal?: string;
+                producto: string;
+                variante: string;
+                cantidad: number;
+                precioUnitario: string;
+                subtotal: string;
+                esSet: boolean;
+                /** @description Lo elegido en un set, en el orden de sus partes (lista plana: `parte` dice de cuál). En un ítem común, vacío. */
+                componentes: components["schemas"]["ComponentePedido"][];
             }[];
             totales?: components["schemas"]["TotalesCotizacion"];
             /** @description Datos para transferir. Solo mientras haya que pagar: pedido por transferencia, pago pendiente o rechazado, reserva vigente (o vencida con aviso) y transferencia habilitada. En cualquier otro caso, null. */
@@ -3815,6 +4014,17 @@ export interface components {
                 precioUnitario: string;
                 cantidad: number;
                 subtotal: string;
+                esSet: boolean;
+                /** @description true si es un set sin nada elegido o un ítem común con elegidos: el pedido está mal guardado. Revisalo antes de armar; cancelarlo responde PEDIDO_INCONSISTENTE. */
+                inconsistente: boolean;
+                /** @description Lo elegido en un set, congelado, en el orden de sus partes. En un ítem común, vacío. */
+                componentes: {
+                    parte: string;
+                    varianteId: number;
+                    producto: string;
+                    variante: string;
+                    cantidadPorSet: number;
+                }[];
             }[];
             eventos: {
                 /** @enum {string} */
@@ -3969,6 +4179,7 @@ export interface components {
             items: {
                 varianteId: number;
                 cantidad: number;
+                elecciones?: components["schemas"]["EleccionesSet"];
             }[];
             cliente: {
                 /** @example Lucía Fernández */
@@ -4013,6 +4224,7 @@ export interface components {
             items: {
                 varianteId: number;
                 cantidad: number;
+                elecciones?: components["schemas"]["EleccionesSet"];
             }[];
             /** @description Con envio, zonaEnvioId es obligatorio. Con retiro o en_mano, mandar una zona es un error. */
             entrega: {
@@ -4088,6 +4300,49 @@ export interface components {
             demoraMinDias?: number;
             demoraMaxDias?: number;
         } | null;
+        OpcionCombo: {
+            varianteId: number;
+            producto: string | null;
+            variante: string | null;
+            /** @description Solo en el panel. En lo público va hayStock (K5). */
+            stock: number;
+            /** @description Activa, con el producto publicado y la categoría visible, y no es un set. */
+            vendible: boolean;
+        };
+        ParteCombo: {
+            /** @description Cambia cada vez que se guarda la configuración. */
+            id: number;
+            /** @example Elegí 2 jabones */
+            nombre: string;
+            cantidad: number;
+            opciones: components["schemas"]["OpcionCombo"][];
+        };
+        Combo: {
+            varianteId: number;
+            /** @description true si tiene al menos una parte a elegir. */
+            esSet: boolean;
+            /** @description Informativo: cada parte tiene stock suficiente entre lo que se vende. Al vender, el cotizador vuelve a mirar el stock de lo elegido. */
+            disponible: boolean;
+            partes: components["schemas"]["ParteCombo"][];
+            /** @description Sets en cuya lista está esta variante. Si hay alguno, no puede ser un set. */
+            ofrecidaPor: {
+                varianteId?: number;
+                producto?: string | null;
+                variante?: string | null;
+            }[];
+            avisos: {
+                parteId?: number;
+                /** @enum {string} */
+                codigo?: "PARTE_SIN_STOCK_SUFICIENTE" | "OPCION_NO_SE_VENDE";
+            }[];
+        };
+        /** @description La configuración guardada, y qué más cambió al guardarla. */
+        ComboGuardado: components["schemas"]["Combo"] & {
+            /** @description true si la variante dejó de ser set y quedó inactiva (su stock no se usó mientras fue set). */
+            varianteDesactivada: boolean;
+            /** @description true si además era la última presentación activa y el producto se despublicó. */
+            productoDespublicado: boolean;
+        };
     };
     responses: {
         /** @description Datos invalidos. details trae un mensaje por campo. */

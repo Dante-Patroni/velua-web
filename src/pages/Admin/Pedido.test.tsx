@@ -63,6 +63,9 @@ const detalle = (cambios: Partial<PedidoAdminDetalle> = {}): PedidoAdminDetalle 
       precioUnitario: "8500.00",
       cantidad: 2,
       subtotal: "17000.00",
+      esSet: false,
+      inconsistente: false,
+      componentes: [],
     },
   ],
   eventos: [

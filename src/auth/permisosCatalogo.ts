@@ -8,6 +8,8 @@ export type PermisosCatalogo = {
   editarPreciosYPeso: boolean;
   /** Publicar un producto o activar una presentación. Desactivar puede cualquiera. */
   activar: boolean;
+  /** Armar, cambiar o deshacer un set. Ver la configuración puede cualquiera del panel. */
+  configurarSets: boolean;
 };
 
 /**
@@ -19,5 +21,10 @@ export type PermisosCatalogo = {
 export const permisosCatalogo = (rol: RolUsuario): PermisosCatalogo => {
   const esAdmin = rol === "admin";
 
-  return { crear: esAdmin, editarPreciosYPeso: esAdmin, activar: esAdmin };
+  return {
+    crear: esAdmin,
+    editarPreciosYPeso: esAdmin,
+    activar: esAdmin,
+    configurarSets: esAdmin,
+  };
 };
