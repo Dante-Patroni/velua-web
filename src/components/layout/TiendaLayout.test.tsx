@@ -46,4 +46,14 @@ describe("reserva de lugar para la barra fija de un set", () => {
 
     expect(indexCss).toMatch(/--alto-barra-set:\s*[\d.]+rem/);
   });
+
+  it("con la barra, lo que recibe el foco no queda debajo de ella (scroll-padding), solo en el teléfono", () => {
+    const indexCss = readFileSync(new URL("../../index.css", import.meta.url), "utf-8");
+    const regla =
+      /@media \(width < 48rem\) \{\s*html:has\(\[data-barra-set\]\) \{\s*scroll-padding-bottom:\s*calc\(var\(--alto-barra-set\) \+ env\(safe-area-inset-bottom\)\);\s*\}\s*\}/;
+
+    expect(indexCss).toMatch(regla);
+    // El mismo atributo que marca la barra: si cambia, la regla dejaría de aplicarse.
+    expect(ATRIBUTO_BARRA_SET).toBe("data-barra-set");
+  });
 });
