@@ -10,6 +10,9 @@ import type { ItemCarrito } from "./types";
 /** Clave del carrito en localStorage. Con versión, por si cambia la forma. */
 export const CLAVE_CARRITO = "velua.carrito.v1";
 
+/** Las únicas claves que puede tener una línea guardada. Cualquier otra, y la línea se descarta. */
+const CLAVES_LINEA: readonly string[] = ["varianteId", "cantidad", "elecciones"];
+
 /** Lo mínimo de Storage que se usa. Permite probar sin navegador. */
 type Almacen = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -27,9 +30,10 @@ const almacenPorDefecto = (): Almacen | null => {
 };
 
 /**
- * @description Convierte lo guardado en un carrito válido. Descarta todo lo que
- * no sea { varianteId, cantidad } con enteros positivos, y con eso también
- * cualquier precio o nombre que haya guardado una versión anterior. Si la línea
+ * @description Convierte lo guardado en un carrito válido. Falla cerrado: una
+ * línea se descarta entera si no es un objeto con enteros positivos en
+ * `varianteId` y `cantidad`, o si trae cualquier clave fuera de `varianteId`,
+ * `cantidad` y `elecciones` (por ejemplo un precio o un nombre). Si la línea
  * trae `elecciones` con una forma inválida (texto en lugar de número, más de 5
  * partes, 0 u 11 componentes, claves de más), descarta la línea entera. Las
  * elecciones se normalizan, y dos líneas con la misma variante y las mismas
@@ -54,7 +58,10 @@ export const interpretarCarrito = (crudo: string | null): ItemCarrito[] => {
   const lineas = new Map<string, ItemCarrito>();
 
   for (const item of datos) {
-    const { varianteId, cantidad, elecciones } = (item ?? {}) as Partial<ItemCarrito>;
+    if (typeof item !== "object" || item === null || Array.isArray(item)) continue;
+    if (!Object.keys(item).every((clave) => CLAVES_LINEA.includes(clave))) continue;
+
+    const { varianteId, cantidad, elecciones } = item as Partial<ItemCarrito>;
 
     if (!esEnteroPositivo(varianteId) || !esEnteroPositivo(cantidad)) continue;
     if (elecciones !== undefined && !esEleccionValida(elecciones)) continue;

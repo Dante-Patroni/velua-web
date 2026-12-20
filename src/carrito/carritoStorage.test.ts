@@ -33,12 +33,28 @@ describe("interpretarCarrito", () => {
     expect(interpretarCarrito('{"varianteId":1}')).toEqual([]);
   });
 
-  it("descarta precios, nombres e imágenes de una versión anterior", () => {
+  it("descarta la línea entera si trae precios, nombres o imágenes: falla cerrado", () => {
     const viejo = JSON.stringify([
       { varianteId: 3, cantidad: 2, precio: "8500.00", nombre: "Éclat Noir", imagen: "x.jpg" },
+      { varianteId: 4, cantidad: 1 },
     ]);
 
-    expect(interpretarCarrito(viejo)).toEqual([{ varianteId: 3, cantidad: 2 }]);
+    expect(interpretarCarrito(viejo)).toEqual([{ varianteId: 4, cantidad: 1 }]);
+  });
+
+  it("descarta una línea común y una de set con una clave de más", () => {
+    const elecciones = [{ parteId: 7, componentes: [12, 15] }];
+    const crudo = JSON.stringify([
+      { varianteId: 1, cantidad: 1, precio: "1.00" },
+      { varianteId: 40, cantidad: 1, elecciones, precio: "1.00" },
+      { varianteId: 2, cantidad: 1 },
+      { varianteId: 41, cantidad: 1, elecciones },
+    ]);
+
+    expect(interpretarCarrito(crudo)).toEqual([
+      { varianteId: 2, cantidad: 1 },
+      { varianteId: 41, cantidad: 1, elecciones },
+    ]);
   });
 
   it("descarta líneas con ids o cantidades inválidas", () => {

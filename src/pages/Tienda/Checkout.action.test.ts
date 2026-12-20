@@ -78,15 +78,22 @@ describe("leerPedido", () => {
     expect(leerPedido(formulario(retiro))?.totalEsperado).toBe("17000.00");
   });
 
-  it("sanea el carrito: descarta precios y líneas inválidas", () => {
+  it("sanea el carrito: descarta las líneas con precio y las inválidas", () => {
     const sucio = JSON.stringify([
       { varianteId: 9, cantidad: 2, precio: "1.00" },
       { varianteId: -1, cantidad: 1 },
+      { varianteId: 5, cantidad: 1 },
     ]);
 
     expect(leerPedido(formulario({ ...retiro, items: sucio }))?.items).toEqual([
-      { varianteId: 9, cantidad: 2 },
+      { varianteId: 5, cantidad: 1 },
     ]);
+  });
+
+  it("no arma el pedido si solo quedan líneas con claves de más", () => {
+    const sucio = JSON.stringify([{ varianteId: 9, cantidad: 2, precio: "1.00" }]);
+
+    expect(leerPedido(formulario({ ...retiro, items: sucio }))).toBeNull();
   });
 
   it.each([
