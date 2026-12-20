@@ -10,6 +10,14 @@ import type { Variante } from "@/types";
 import { MENSAJE_CARRITO_LLENO, WHATSAPP_NUMERO } from "@/lib/mappings";
 import { cn, enlaceWhatsApp } from "@/lib/utils";
 import { varianteInicial } from "./CompraProducto.utils";
+import { SelectorSet } from "./SelectorSet";
+import {
+  construirElecciones,
+  eleccionCompleta,
+  restarOpcion,
+  sumarOpcion,
+  type Elegidos,
+} from "./SelectorSet.utils";
 import {
   etiquetaProximamente,
   hayOferta,
@@ -37,6 +45,8 @@ type CompraProductoProps = {
  * Si el producto es próximamente no hay cantidad ni "Agregar al carrito": se
  * muestra cuándo sale y "Consultar" por WhatsApp. Ocultar el botón es solo
  * experiencia de usuario; la API rechaza igual el producto en `/cotizar`.
+ * Si la variante es un set, muestra un selector por parte y habilita el botón
+ * solo con cada parte completa; el carrito guarda además lo elegido (ids).
  * Hay que montarlo con `key` del producto, así al pasar de una ficha a otra el
  * estado vuelve a empezar.
  * @param props El nombre del producto, sus variantes activas y su estado de lanzamiento.
@@ -52,6 +62,7 @@ export function CompraProducto({
   const { items, agregar } = useCarrito();
   const [varianteId, setVarianteId] = useState(() => varianteInicial(variantes)?.id);
   const [cantidad, setCantidad] = useState(1);
+  const [elegidos, setElegidos] = useState<Elegidos>({});
   const [resultado, setResultado] = useState<"agregado" | "lleno" | null>(null);
 
   const variante = variantes.find(({ id }) => id === varianteId) ?? variantes[0];
@@ -67,9 +78,14 @@ export function CompraProducto({
     ? enlaceWhatsApp(WHATSAPP_NUMERO, mensajeConsultar(nombre, disponibleDesde))
     : null;
 
+  const esSet = variante.esSet;
+  // Un set se agrega solo con cada parte completa; la API valida igual al cotizar.
+  const puedeAgregar = !esSet || eleccionCompleta(variante.partes, elegidos);
+
   const elegirVariante = (id: number) => {
     setVarianteId(id);
     setCantidad(1);
+    setElegidos({});
     setResultado(null);
   };
 
@@ -78,14 +94,28 @@ export function CompraProducto({
     setResultado(null);
   };
 
+  const sumarElegida = (parteId: number, idOpcion: number) => {
+    setElegidos((actual) => sumarOpcion(variante.partes, actual, parteId, idOpcion));
+    setResultado(null);
+  };
+
+  const restarElegida = (parteId: number, idOpcion: number) => {
+    setElegidos((actual) => restarOpcion(actual, parteId, idOpcion));
+    setResultado(null);
+  };
+
   const agregarAlCarrito = () => {
+    if (!puedeAgregar) return;
+
+    const elecciones = esSet ? construirElecciones(variante.partes, elegidos) : undefined;
+
     // Con el carrito en el máximo de líneas, agregar no hace nada: no se dice que se agregó.
-    if (!puedeAgregarItem(items, variante.id)) {
+    if (!puedeAgregarItem(items, variante.id, elecciones)) {
       setResultado("lleno");
       return;
     }
 
-    agregar(variante.id, cantidad);
+    agregar(variante.id, cantidad, elecciones);
     setResultado("agregado");
   };
 
@@ -147,6 +177,14 @@ export function CompraProducto({
         </div>
       ) : hayStock ? (
         <div className="flex flex-col gap-4">
+          {esSet && (
+            <SelectorSet
+              partes={variante.partes}
+              elegidos={elegidos}
+              onSumar={sumarElegida}
+              onRestar={restarElegida}
+            />
+          )}
           <div className="flex items-center gap-3">
             <span id="etiqueta-cantidad" className="text-sm text-texto-suave">
               Cantidad
@@ -179,7 +217,11 @@ export function CompraProducto({
             </div>
           </div>
 
-          <Button className="h-13 w-full md:w-auto md:px-12" onClick={agregarAlCarrito}>
+          <Button
+            className="h-13 w-full md:w-auto md:px-12"
+            disabled={!puedeAgregar}
+            onClick={agregarAlCarrito}
+          >
             Agregar al carrito
           </Button>
         </div>
