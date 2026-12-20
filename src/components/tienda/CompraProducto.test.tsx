@@ -91,3 +91,67 @@ describe("CompraProducto con un set", () => {
     expect(html).not.toContain("<img src=x onerror=");
   });
 });
+
+describe("CompraProducto con un set de muchas opciones", () => {
+  const opciones = Array.from({ length: 30 }, (_, i) => ({
+    varianteId: i + 1,
+    producto: `Jabón ${String(i + 1).padStart(2, "0")}`,
+    variante: "100 g",
+    hayStock: i !== 1 && i !== 5,
+  }));
+  const grande: Variante = { ...set, partes: [{ id: 7, nombre: "Jabones", cantidad: 4, opciones }] };
+
+  it("muestra el buscador y avisa de forma accesible", () => {
+    const html = renderizar(grande);
+
+    expect(html).toContain('type="search"');
+    expect(html).toContain("Buscar en Jabones");
+    // Los avisos de la parte y de la barra se anuncian con aria-live="polite".
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain("Elegiste 0 de 4");
+  });
+
+  it("no muestra el buscador con 10 opciones o menos", () => {
+    expect(renderizar(set)).not.toContain('type="search"');
+  });
+
+  it("deja las opciones sin stock al final", () => {
+    const html = renderizar(grande);
+
+    expect(html.indexOf("Jabón 30 (100 g)")).toBeLessThan(html.indexOf("Jabón 02 (100 g)"));
+    expect(html.indexOf("Jabón 02 (100 g)")).toBeLessThan(html.indexOf("Jabón 06 (100 g)"));
+    expect(html.indexOf("Jabón 29 (100 g)")).toBeLessThan(html.indexOf("Jabón 06 (100 g)"));
+  });
+
+  it("usa dos columnas en la computadora", () => {
+    expect(renderizar(grande)).toContain("md:grid-cols-2");
+  });
+
+  it("tiene un solo botón de agregar, en una barra fija en el teléfono con la zona segura", () => {
+    const html = renderizar(grande);
+
+    expect(html.match(/Agregar al carrito/g)).toHaveLength(1);
+    expect(html).toContain("max-md:fixed");
+    expect(html).toContain("max-md:bottom-0");
+    expect(html).toContain("env(safe-area-inset-bottom)");
+  });
+
+  it("la barra dice 'Elegiste X de N' solo en el teléfono y el botón sigue deshabilitado", () => {
+    const html = renderizar(grande);
+
+    expect(html).toMatch(/md:hidden[^>]*>Elegiste 0 de 4/);
+    expect(estaDeshabilitado(botonAgregar(html))).toBe(true);
+  });
+
+  it("un producto común no lleva barra fija", () => {
+    const html = renderizar({ ...set, id: 1, nombre: "100 g", esSet: false, partes: [] });
+
+    expect(html).not.toContain("max-md:fixed");
+    expect(html).not.toContain("Elegiste");
+  });
+
+  it("no muestra ningún número de stock", () => {
+    expect(renderizar(grande)).not.toMatch(/quedan|unidades disponibles|en stock/i);
+  });
+});
+
