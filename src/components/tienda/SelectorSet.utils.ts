@@ -1,5 +1,5 @@
 import { normalizarElecciones } from "@/carrito/carrito.utils";
-import type { EleccionSet, ParteSetPublica } from "@/types";
+import type { EleccionSet, OpcionSetPublica, ParteSetPublica } from "@/types";
 
 /** Lo elegido en cada parte de un set: `parteId` → ids de variante, con repetidos. */
 export type Elegidos = Record<number, number[]>;
@@ -103,3 +103,126 @@ export const construirElecciones = (partes: ParteSetPublica[], elegidos: Elegido
   normalizarElecciones(
     partes.map(({ id }) => ({ parteId: id, componentes: elegidos[id] ?? [] })),
   );
+
+/** Desde cuántas opciones en una parte aparece el buscador (con más de este número). */
+export const UMBRAL_BUSCADOR = 10;
+
+/** Un elegido del resumen: una opción de una parte, con cuántas veces se eligió. */
+export type ElegidoResumen = { varianteId: number; nombre: string; cantidad: number };
+
+/**
+ * @description Nombre con el que se muestra una opción: "Lavanda (100 g)".
+ * @param opcion Opción de una parte.
+ * @returns El nombre, para renderizar como texto.
+ */
+export const nombreOpcion = ({ producto, variante }: OpcionSetPublica): string =>
+  `${producto} (${variante})`;
+
+/**
+ * @description Indica si una parte lleva buscador: cuando tiene más de
+ * UMBRAL_BUSCADOR opciones.
+ * @param parte Parte del set.
+ * @returns true si hay que mostrar el buscador.
+ */
+export const hayBuscador = (parte: ParteSetPublica): boolean =>
+  parte.opciones.length > UMBRAL_BUSCADOR;
+
+/**
+ * @description Deja las opciones con stock primero y las sin stock al final,
+ * respetando el orden original dentro de cada grupo.
+ * @param opciones Opciones de una parte.
+ * @returns Una lista nueva, ordenada.
+ */
+export const ordenarOpciones = (opciones: OpcionSetPublica[]): OpcionSetPublica[] => [
+  ...opciones.filter(({ hayStock }) => hayStock),
+  ...opciones.filter(({ hayStock }) => !hayStock),
+];
+
+/**
+ * @description Pasa un texto a minúsculas y sin tildes, para comparar sin
+ * distinguir "Rosa" de "rósa".
+ * @param texto Texto a normalizar.
+ * @returns El texto normalizado y sin espacios en los bordes.
+ */
+const normalizarTexto = (texto: string): string =>
+  texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+
+/**
+ * @description Filtra las opciones por nombre, en el navegador y sin llamar a
+ * la API. No distingue mayúsculas ni tildes. Un texto vacío no filtra.
+ * @param opciones Opciones de una parte.
+ * @param texto Lo que escribió la clienta.
+ * @returns Las opciones cuyo nombre contiene el texto, en el mismo orden.
+ */
+export const filtrarOpciones = (
+  opciones: OpcionSetPublica[],
+  texto: string,
+): OpcionSetPublica[] => {
+  const buscado = normalizarTexto(texto);
+
+  if (!buscado) return opciones;
+
+  return opciones.filter((opcion) => normalizarTexto(nombreOpcion(opcion)).includes(buscado));
+};
+
+/**
+ * @description Resume lo elegido en una parte: una entrada por opción, con
+ * cuántas veces se eligió. Sale de lo elegido, no de lo que muestre el
+ * buscador: filtrar la lista no saca nada del resumen.
+ * @param parte Parte del set.
+ * @param elegidos Lo elegido hasta ahora.
+ * @returns Los elegidos agrupados, en el orden de las opciones de la parte.
+ */
+export const resumenDeParte = (parte: ParteSetPublica, elegidos: Elegidos): ElegidoResumen[] =>
+  parte.opciones.flatMap((opcion) => {
+    const cantidad = contarElegida(elegidos, parte.id, opcion.varianteId);
+
+    return cantidad > 0 ? [{ varianteId: opcion.varianteId, nombre: nombreOpcion(opcion), cantidad }] : [];
+  });
+
+/**
+ * @description Quita todas las unidades de una opción en una parte.
+ * @param elegidos Lo elegido hasta ahora.
+ * @param parteId Parte donde se elige.
+ * @param varianteId Opción a quitar.
+ * @returns Lo elegido, actualizado sin modificar lo recibido.
+ */
+export const quitarTodas = (elegidos: Elegidos, parteId: number, varianteId: number): Elegidos => {
+  const actuales = elegidos[parteId] ?? [];
+
+  if (!actuales.includes(varianteId)) return elegidos;
+
+  return { ...elegidos, [parteId]: actuales.filter((id) => id !== varianteId) };
+};
+
+/**
+ * @description Nombre accesible de la × del resumen. Dice cuántas unidades
+ * quita: "Quitar las 2 Lavanda (100 g) de Jabones", o "Quitar Lavanda (100 g)
+ * de Jabones" si es una sola.
+ * @param parteNombre Nombre de la parte.
+ * @param nombre Nombre de la opción.
+ * @param cantidad Unidades elegidas.
+ * @returns El texto para `aria-label`.
+ */
+export const textoQuitarTodas = (parteNombre: string, nombre: string, cantidad: number): string =>
+  cantidad > 1
+    ? `Quitar las ${cantidad} ${nombre} de ${parteNombre}`
+    : `Quitar ${nombre} de ${parteNombre}`;
+
+/**
+ * @description Cuenta lo elegido y lo que pide el set en total, para "Elegiste
+ * X de N". Es una cuenta de la clienta, no de stock.
+ * @param partes Partes del set.
+ * @param elegidos Lo elegido hasta ahora.
+ * @returns Elegidos (sin pasar de lo que pide cada parte) y requeridos.
+ */
+export const contarTotales = (
+  partes: ParteSetPublica[],
+  elegidos: Elegidos,
+): { elegidos: number; requeridos: number } => ({
+  elegidos: partes.reduce(
+    (total, parte) => total + Math.min((elegidos[parte.id] ?? []).length, parte.cantidad),
+    0,
+  ),
+  requeridos: partes.reduce((total, parte) => total + parte.cantidad, 0),
+});
