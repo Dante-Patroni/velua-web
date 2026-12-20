@@ -345,3 +345,22 @@ describe("errores de la confirmación de pago", () => {
     expect(obtenerMensajeError("CODIGO_NUEVO_DE_LA_API", "confirmacion")).toBe(MENSAJE_ERROR_POR_DEFECTO);
   });
 });
+
+describe("avisos de sets en la tienda", () => {
+  it("ELECCION_INVALIDA invita a volver a elegir y nombra el producto", () => {
+    const texto = MENSAJES_AVISO.ELECCION_INVALIDA({
+      varianteId: 40,
+      motivo: "ELECCION_INVALIDA",
+      producto: "Set Navidad",
+    });
+
+    expect(texto).toContain("Set Navidad");
+    expect(texto).toMatch(/volvé a armarlo/i);
+  });
+
+  it("sin nombre de producto, igual da un texto", () => {
+    expect(MENSAJES_AVISO.ELECCION_INVALIDA({ varianteId: 40, motivo: "ELECCION_INVALIDA" })).toMatch(
+      /volvé a armarlo/i,
+    );
+  });
+});
