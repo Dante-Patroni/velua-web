@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/Button";
 import { Precio } from "@/components/ui/Precio";
 import type { ItemCotizado } from "@/types";
 import { cn, srcsetCloudinaryCuadrada, textoAlternativo, urlCloudinaryCuadrada } from "@/lib/utils";
+import { ComponentesSet } from "./ComponentesSet";
+import { componentesDeCotizacion } from "./ComponentesSet.utils";
 import { TexturaBotanica } from "./TexturaBotanica";
 
 /** Lado de la miniatura que se pide a Cloudinary, a densidad normal. */
@@ -73,6 +75,7 @@ export function LineaCarrito({
             )}
           </h2>
           {varianteNombre && <p className="text-sm text-texto-suave">{varianteNombre}</p>}
+          <ComponentesSet componentes={componentesDeCotizacion(linea)} cadaSet={cantidad > 1} />
           <p className="text-sm text-texto-suave">
             <Precio valor={precioUnitario} className="font-sans font-normal text-texto-suave" /> c/u
           </p>

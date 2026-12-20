@@ -1,8 +1,17 @@
-import { MAX_ITEMS_CARRITO, esEnteroPositivo } from "./carrito.utils";
+import {
+  MAX_ITEMS_CARRITO,
+  armarLinea,
+  claveLinea,
+  esEleccionValida,
+  esEnteroPositivo,
+} from "./carrito.utils";
 import type { ItemCarrito } from "./types";
 
 /** Clave del carrito en localStorage. Con versión, por si cambia la forma. */
 export const CLAVE_CARRITO = "velua.carrito.v1";
+
+/** Las únicas claves que puede tener una línea guardada. Cualquier otra, y la línea se descarta. */
+const CLAVES_LINEA: readonly string[] = ["varianteId", "cantidad", "elecciones"];
 
 /** Lo mínimo de Storage que se usa. Permite probar sin navegador. */
 type Almacen = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -21,11 +30,15 @@ const almacenPorDefecto = (): Almacen | null => {
 };
 
 /**
- * @description Convierte lo guardado en un carrito válido. Descarta todo lo que
- * no sea { varianteId, cantidad } con enteros positivos, y con eso también
- * cualquier precio o nombre que haya guardado una versión anterior. Si una
- * variante aparece dos veces, junta las cantidades. Conserva como máximo
- * MAX_ITEMS_CARRITO líneas.
+ * @description Convierte lo guardado en un carrito válido. Falla cerrado: una
+ * línea se descarta entera si no es un objeto con enteros positivos en
+ * `varianteId` y `cantidad`, o si trae cualquier clave fuera de `varianteId`,
+ * `cantidad` y `elecciones` (por ejemplo un precio o un nombre). Si la línea
+ * trae `elecciones` con una forma inválida (texto en lugar de número, más de 5
+ * partes, 0 u 11 componentes, claves de más), descarta la línea entera. Las
+ * elecciones se normalizan, y dos líneas con la misma variante y las mismas
+ * elecciones se juntan sumando cantidades. Conserva como máximo
+ * MAX_ITEMS_CARRITO líneas. Qué se puede elegir lo decide la API al cotizar.
  * @param crudo Texto leído del almacén.
  * @returns El carrito saneado. Vacío si el texto no sirve.
  */
@@ -42,20 +55,26 @@ export const interpretarCarrito = (crudo: string | null): ItemCarrito[] => {
 
   if (!Array.isArray(datos)) return [];
 
-  const cantidades = new Map<number, number>();
+  const lineas = new Map<string, ItemCarrito>();
 
   for (const item of datos) {
-    const { varianteId, cantidad } = (item ?? {}) as Partial<ItemCarrito>;
+    if (typeof item !== "object" || item === null || Array.isArray(item)) continue;
+    if (!Object.keys(item).every((clave) => CLAVES_LINEA.includes(clave))) continue;
 
-    if (esEnteroPositivo(varianteId) && esEnteroPositivo(cantidad)) {
-      cantidades.set(varianteId, (cantidades.get(varianteId) ?? 0) + cantidad);
-    }
+    const { varianteId, cantidad, elecciones } = item as Partial<ItemCarrito>;
+
+    if (!esEnteroPositivo(varianteId) || !esEnteroPositivo(cantidad)) continue;
+    if (elecciones !== undefined && !esEleccionValida(elecciones)) continue;
+
+    const linea = armarLinea(varianteId, cantidad, elecciones);
+    const clave = claveLinea(linea);
+    const existente = lineas.get(clave);
+
+    lineas.set(clave, existente ? { ...existente, cantidad: existente.cantidad + cantidad } : linea);
   }
 
   // Lo que pase del máximo del contrato se descarta: la API rechazaría el carrito entero.
-  return [...cantidades]
-    .slice(0, MAX_ITEMS_CARRITO)
-    .map(([varianteId, cantidad]) => ({ varianteId, cantidad }));
+  return [...lineas.values()].slice(0, MAX_ITEMS_CARRITO);
 };
 
 /**
@@ -90,8 +109,8 @@ export const vaciarCarrito = (almacen: Almacen | null = almacenPorDefecto()): vo
 };
 
 /**
- * @description Guarda el carrito. Solo ids y cantidades, aunque reciba algo
- * más. Un carrito vacío no se guarda como lista vacía: se borra la entrada. Si
+ * @description Guarda el carrito. Solo ids, cantidades y elecciones, aunque
+ * reciba algo más. Un carrito vacío no se guarda como lista vacía: se borra la entrada. Si
  * el almacén falla, por ejemplo por cuota llena, el carrito sigue en memoria
  * durante la visita.
  * @param items Carrito a guardar.
@@ -108,7 +127,9 @@ export const guardarCarrito = (
     return;
   }
 
-  const soloIds = items.map(({ varianteId, cantidad }) => ({ varianteId, cantidad }));
+  const soloIds = items.map(({ varianteId, cantidad, elecciones }) =>
+    armarLinea(varianteId, cantidad, elecciones),
+  );
 
   try {
     almacen.setItem(CLAVE_CARRITO, JSON.stringify(soloIds));

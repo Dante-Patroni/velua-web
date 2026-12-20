@@ -1,6 +1,7 @@
 import { ErrorApi } from "@/lib/apiFetch";
 import type { OpcionesCotizacion } from "@/lib/api/cotizacion.api";
 import type { AvisoCotizacion, Cotizacion } from "@/types";
+import { armarLinea, claveLinea, esEleccionValida } from "./carrito.utils";
 import type { ItemCarrito } from "./types";
 
 /**
@@ -8,10 +9,13 @@ import type { ItemCarrito } from "./types";
  * quita lo que no se puede vender y baja las cantidades que pasaban el stock o
  * el tope, así que esto es lo que realmente se puede comprar.
  * @param cotizacion Respuesta de `/cotizar`.
- * @returns El carrito con solo ids y cantidades, nunca precios.
+ * @returns El carrito con solo ids, cantidades y elecciones, nunca precios. Las
+ * elecciones son las normalizadas que devuelve la API, si tienen la forma esperada.
  */
 export const itemsDeCotizacion = (cotizacion: Cotizacion): ItemCarrito[] =>
-  cotizacion.items.map(({ varianteId, cantidad }) => ({ varianteId, cantidad }));
+  cotizacion.items.map(({ varianteId, cantidad, elecciones }) =>
+    armarLinea(varianteId, cantidad, esEleccionValida(elecciones) ? elecciones : undefined),
+  );
 
 /**
  * @description Indica si un carrito es exactamente lo que devolvió una
@@ -27,9 +31,9 @@ export const coincideConCotizacion = (
 ): boolean => {
   if (!cotizacion || items.length !== cotizacion.items.length) return false;
 
-  const cotizadas = new Map(cotizacion.items.map((linea) => [linea.varianteId, linea.cantidad]));
+  const cotizadas = new Map(cotizacion.items.map((linea) => [claveLinea(linea), linea.cantidad]));
 
-  return items.every(({ varianteId, cantidad }) => cotizadas.get(varianteId) === cantidad);
+  return items.every((item) => cotizadas.get(claveLinea(item)) === item.cantidad);
 };
 
 /**

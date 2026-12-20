@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Form, Link, useActionData, useLoaderData, useNavigation, useRevalidator } from "react-router-dom";
 
+import { ComponentesSet } from "@/components/tienda/ComponentesSet";
 import { DatosTransferencia } from "@/components/tienda/DatosTransferencia";
 import { NumeroPedido } from "@/components/tienda/NumeroPedido";
 import { YaTransferi } from "@/components/tienda/YaTransferi";
@@ -198,13 +199,17 @@ export function Pedido() {
 
           <ul className="mt-4 flex flex-col gap-3">
             {pedido.items?.map((linea, indice) => (
-              <li key={`${linea.producto}-${linea.variante}-${indice}`} className="flex items-baseline justify-between gap-3">
-                <span className="text-texto-suave">
-                  {linea.producto}
-                  {linea.variante ? ` · ${linea.variante}` : ""} ×{" "}
-                  <span className="lining-nums tabular-nums">{linea.cantidad}</span>
-                </span>
-                {linea.subtotal && <Precio valor={linea.subtotal} className="font-sans text-base font-normal" />}
+              <li key={`${linea.producto}-${linea.variante}-${indice}`} className="flex flex-col gap-1">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-texto-suave">
+                    {linea.producto}
+                    {linea.variante ? ` · ${linea.variante}` : ""} ×{" "}
+                    <span className="lining-nums tabular-nums">{linea.cantidad}</span>
+                  </span>
+                  {linea.subtotal && <Precio valor={linea.subtotal} className="font-sans text-base font-normal" />}
+                </div>
+                {/* Lo congelado al comprar, tal como lo devuelve el pedido: no se cruza con la ficha actual. */}
+                {linea.esSet && <ComponentesSet componentes={linea.componentes} cadaSet={linea.cantidad > 1} />}
               </li>
             ))}
           </ul>
