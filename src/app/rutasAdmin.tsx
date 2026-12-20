@@ -124,6 +124,16 @@ export const rutasAdmin: RouteObject[] = [
           return { Component: Producto, loader: cargarFicha, action: accionFicha };
         },
       },
+      {
+        path: "productos/:id/variantes/:varianteId/set",
+        lazy: async () => {
+          const [{ ConfigurarSet }, { cargarSet, accionSet }] = await Promise.all([
+            import("@/pages/Admin/Set"),
+            import("@/pages/Admin/Set.action"),
+          ]);
+          return { Component: ConfigurarSet, loader: cargarSet, action: accionSet };
+        },
+      },
     ],
   },
 ];

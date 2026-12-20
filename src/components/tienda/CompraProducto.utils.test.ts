@@ -8,6 +8,8 @@ const variante = (id: number, hayStock: boolean): Variante => ({
   nombre: `V${id}`,
   precio: "1000.00",
   hayStock,
+  esSet: false,
+  partes: [],
 });
 
 describe("varianteInicial", () => {

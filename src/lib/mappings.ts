@@ -150,6 +150,14 @@ export const MENSAJES_AVISO: Record<MotivoAviso, (aviso: AvisoCotizacion) => str
     aviso.maximo === undefined
       ? `Ajustamos la cantidad de ${nombreEnAviso(aviso)} al máximo por compra.`
       : `Podés llevar hasta ${aviso.maximo} de ${nombreEnAviso(aviso)} por compra. Ajustamos la cantidad.`,
+  // Sets (H8). A la tienda no le llegan SET_SIN_ELECCION ni COMPONENTE_NO_DISPONIBLE
+  // (sale VARIANTE_INACTIVA o ELECCION_INVALIDA), pero el Record exige un texto.
+  SET_SIN_ELECCION: (aviso) =>
+    `Falta elegir qué lleva ${nombreEnAviso(aviso)}. Lo quitamos de tu canasta.`,
+  ELECCION_INVALIDA: (aviso) =>
+    `Cambió lo que se puede elegir en ${nombreEnAviso(aviso)}. Volvé a armarlo.`,
+  COMPONENTE_NO_DISPONIBLE: (aviso) =>
+    `Cambió lo que se puede elegir en ${nombreEnAviso(aviso)}. Volvé a armarlo.`,
 };
 
 /**
@@ -182,6 +190,14 @@ export const MENSAJES_AVISO_VENTA: Record<MotivoAviso, (aviso: AvisoCotizacion) 
     aviso.maximo === undefined
       ? `${nombreEnAviso(aviso)} supera el máximo por venta. Bajá la cantidad.`
       : `De ${nombreEnAviso(aviso)} se pueden vender hasta ${aviso.maximo} por venta. Bajá la cantidad.`,
+  // Sets (H8): la venta en persona con sets todavía no está en el panel, pero el
+  // Record exige un texto para cada motivo.
+  SET_SIN_ELECCION: (aviso) =>
+    `${nombreEnAviso(aviso)} es un set: falta elegir qué lleva. Quitalo de la venta.`,
+  ELECCION_INVALIDA: (aviso) =>
+    `${nombreEnAviso(aviso)}: lo elegido no corresponde a la configuración del set. Quitalo de la venta.`,
+  COMPONENTE_NO_DISPONIBLE: (aviso) =>
+    `${nombreEnAviso(aviso)}: algo de lo elegido hoy no se vende. Quitalo de la venta.`,
 };
 
 /**

@@ -1,6 +1,8 @@
 import { apiFetch } from "@/lib/apiFetch";
 import type {
   CategoriaAdmin,
+  Combo,
+  ComboGuardado,
   ListadoProductosAdmin,
   ProductoAdmin,
   ProductoCambios,
@@ -238,4 +240,36 @@ export const reordenarCategorias = (ids: number[]) =>
   apiFetch<ListaCategorias>("/admin/categorias/orden", {
     method: "PUT",
     body: JSON.stringify({ ids }),
+  });
+
+/** Una parte tal como se guarda: el nombre, cuántas se eligen y la lista de opciones. */
+export type ParteComboEntrada = { nombre: string; cantidad: number; opciones: number[] };
+
+/**
+ * @description Configuración de set de una presentación: sus partes, con el stock
+ * y si se vende cada opción, y los avisos de lo que no alcanza.
+ * @param productoId Id del producto.
+ * @param varianteId Id de la presentación.
+ * @param signal Señal para cancelar la petición.
+ * @returns La configuración. Si no es set, `esSet: false` y sin partes.
+ * @throws {ErrorApi} NO_ENCONTRADO si la presentación no es de ese producto.
+ */
+export const obtenerCombo = (productoId: number, varianteId: number, signal?: AbortSignal) =>
+  apiFetch<Combo>(`/admin/productos/${productoId}/variantes/${varianteId}/combo`, { signal });
+
+/**
+ * @description Reemplaza la configuración entera del set. Una lista vacía de partes
+ * hace que la presentación deje de ser set. Solo el admin (CATALOGO_EDITAR).
+ * @param productoId Id del producto.
+ * @param varianteId Id de la presentación.
+ * @param partes Partes completas: lo que no venga, se borra.
+ * @returns La configuración guardada, con sus avisos, y si al dejar de ser set la
+ *   presentación quedó desactivada y el producto despublicado (W9).
+ * @throws {ErrorApi} DATOS_INVALIDOS (con details.partes y, si fue una opción,
+ *   details.opcion y details.motivoOpcion), NO_ENCONTRADO o SIN_PERMISO.
+ */
+export const guardarCombo = (productoId: number, varianteId: number, partes: ParteComboEntrada[]) =>
+  apiFetch<ComboGuardado>(`/admin/productos/${productoId}/variantes/${varianteId}/combo`, {
+    method: "PUT",
+    body: JSON.stringify({ partes }),
   });
