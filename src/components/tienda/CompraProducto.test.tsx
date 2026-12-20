@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { CarritoProvider } from "@/carrito/CarritoContext";
+import { ATRIBUTO_BARRA_SET } from "@/components/layout/TiendaLayout.utils";
 import type { Variante } from "@/types";
 import { CompraProducto } from "./CompraProducto";
 
@@ -143,9 +144,19 @@ describe("CompraProducto con un set de muchas opciones", () => {
     expect(estaDeshabilitado(botonAgregar(html))).toBe(true);
   });
 
-  it("un producto común no lleva barra fija", () => {
+  it("la barra lleva la marca que el layout usa para reservarle lugar, y mide lo mismo", () => {
+    const html = renderizar(grande);
+
+    expect(html).toContain(`${ATRIBUTO_BARRA_SET}=""`);
+    expect(html).toContain("max-md:min-h-[calc(var(--alto-barra-set)_+_env(safe-area-inset-bottom))]");
+    // El lugar lo reserva el layout, no un espaciador dentro del bloque de compra.
+    expect(html).not.toContain("h-24");
+  });
+
+  it("un producto común no lleva barra fija ni la marca", () => {
     const html = renderizar({ ...set, id: 1, nombre: "100 g", esSet: false, partes: [] });
 
+    expect(html).not.toContain(ATRIBUTO_BARRA_SET);
     expect(html).not.toContain("max-md:fixed");
     expect(html).not.toContain("Elegiste");
   });
