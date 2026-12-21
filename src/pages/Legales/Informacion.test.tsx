@@ -64,3 +64,25 @@ describe("rutas viejas de la tienda", () => {
     expect(await destino(path)).toBe(esperado);
   });
 });
+
+describe("textos de privacidad (v1)", () => {
+  const plano = html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+
+  it("explican qué se le avisa a Meta, qué no, y cómo cambiar la elección", () => {
+    expect(plano).toContain("Si lo aceptás en el aviso de privacidad");
+    expect(plano).toContain("el cambio vale para las compras siguientes");
+    expect(plano).toContain(
+      "tu mail convertido en un código (hash), que no viaja legible y que Meta usa para reconocer tu cuenta,",
+    );
+    expect(plano).not.toContain("mail cifrado");
+    expect(plano).toContain("Meta Platforms, Inc.");
+    expect(plano).toContain("Meta no recibe tu nombre, teléfono, DNI, dirección ni qué productos compraste");
+    expect(plano).toContain("Preferencias de privacidad");
+  });
+
+  it("ya no dice que no se usan para publicidad", () => {
+    expect(plano).not.toContain("ni los usamos para publicidad");
+    expect(plano).not.toContain("Solo lo necesario para cumplir con tu pedido");
+    expect(plano).toContain("Lo necesario para cumplir con tu pedido");
+  });
+});

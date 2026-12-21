@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { crearPedido } from "@/lib/api/pedidos.api";
 import { ErrorApi } from "@/lib/apiFetch";
 import { enviarPedido, leerPedido } from "@/pages/Tienda/Checkout.action";
+import { CLAVE_CONSENTIMIENTO } from "@/privacidad/consentimiento";
 import type { PedidoCreado } from "@/types";
 
 vi.mock("@/lib/api/pedidos.api", () => ({ crearPedido: vi.fn(), listarZonasEnvio: vi.fn() }));
@@ -50,6 +51,8 @@ describe("leerPedido", () => {
       entrega: { metodo: "retiro" },
       medioPago: "mercadopago",
       totalEsperado: "17000.00",
+      consentimientoMeta: false,
+      versionPrivacidad: "1",
     });
   });
 
@@ -206,5 +209,63 @@ describe("enviarPedido", () => {
     await enviarPedido(argumentos(retiro));
 
     for (const espia of consola) expect(espia).not.toHaveBeenCalled();
+  });
+});
+
+describe("elección de privacidad en el pedido", () => {
+  const guardado = (valor: string | null) =>
+    vi.stubGlobal("localStorage", {
+      getItem: (clave: string) => (clave === CLAVE_CONSENTIMIENTO ? valor : null),
+      setItem: () => {},
+    });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("manda true solo con una aceptación de la versión vigente", () => {
+    guardado(JSON.stringify({ marketing: true, version: "1" }));
+
+    const pedido = leerPedido(formulario(retiro));
+
+    expect(pedido?.consentimientoMeta).toBe(true);
+    expect(pedido?.versionPrivacidad).toBe("1");
+  });
+
+  it.each([
+    ["sin elección", null],
+    ["con rechazo", JSON.stringify({ marketing: false, version: "1" })],
+    ["con una versión vieja", JSON.stringify({ marketing: true, version: "0" })],
+    ["con marketing como texto", JSON.stringify({ marketing: "true", version: "1" })],
+    ["con claves de más", JSON.stringify({ marketing: true, version: "1", extra: 1 })],
+    ["con JSON roto", "{no es json"],
+  ])("manda false %s, siempre booleano y con la versión vigente", (_caso, valor) => {
+    guardado(valor);
+
+    for (const campos of [retiro, envio]) {
+      const pedido = leerPedido(formulario(campos));
+
+      expect(pedido?.consentimientoMeta).toBe(false);
+      expect(pedido?.versionPrivacidad).toBe("1");
+    }
+  });
+
+  it("manda false si el localStorage lanza, y el pedido sigue igual", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("sin permiso");
+      },
+    });
+
+    const pedido = leerPedido(formulario(retiro));
+
+    expect(pedido?.consentimientoMeta).toBe(false);
+    expect(pedido?.totalEsperado).toBe("17000.00");
+  });
+
+  it("lee la elección al enviar, no al cargar el módulo", () => {
+    guardado(null);
+    expect(leerPedido(formulario(retiro))?.consentimientoMeta).toBe(false);
+
+    guardado(JSON.stringify({ marketing: true, version: "1" }));
+    expect(leerPedido(formulario(retiro))?.consentimientoMeta).toBe(true);
   });
 });

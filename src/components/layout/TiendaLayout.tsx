@@ -1,6 +1,8 @@
 import { Outlet, ScrollRestoration, useLoaderData } from "react-router-dom";
 
 import { CarritoProvider } from "@/carrito/CarritoContext";
+import { PrivacidadProvider } from "@/privacidad/PrivacidadProvider";
+import { AvisoPrivacidad } from "./AvisoPrivacidad";
 import type { cargarTiendaLayout } from "./TiendaLayout.action";
 import { EncabezadoTienda } from "./EncabezadoTienda";
 import { PieTienda } from "./PieTienda";
@@ -19,18 +21,21 @@ export function TiendaLayout() {
   const { categorias } = useLoaderData<typeof cargarTiendaLayout>();
 
   return (
-    <CarritoProvider>
-      <div className={cn("flex min-h-dvh flex-col bg-crema", CLASE_RESERVA_BARRA_SET)}>
-        <EncabezadoTienda categorias={categorias} />
+    <PrivacidadProvider>
+      <CarritoProvider>
+        <div className={cn("flex min-h-dvh flex-col bg-crema", CLASE_RESERVA_BARRA_SET)}>
+          <AvisoPrivacidad />
+          <EncabezadoTienda categorias={categorias} />
 
-        <main className="flex-1">
-          <Outlet />
-        </main>
+          <main className="flex-1">
+            <Outlet />
+          </main>
 
-        <PieTienda categorias={categorias} />
-        <ScrollRestoration />
-        <ScrollAlAncla />
-      </div>
-    </CarritoProvider>
+          <PieTienda categorias={categorias} />
+          <ScrollRestoration />
+          <ScrollAlAncla />
+        </div>
+      </CarritoProvider>
+    </PrivacidadProvider>
   );
 }
