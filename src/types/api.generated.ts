@@ -1794,7 +1794,7 @@ export interface paths {
                 401: components["responses"]["NoAutorizado"];
                 403: components["responses"]["SinPermiso"];
                 404: components["responses"]["NoEncontrado"];
-                /** @description REVISION_DE_PAGO_PENDIENTE: un pago de Mercado Pago dejó el cobro en duda (revisionPagoDesde). No se prepara ni se despacha hasta que un admin resuelva la revisión. */
+                /** @description REVISION_DE_PAGO_PENDIENTE: un pago de Mercado Pago dejó el cobro en duda (revisionPagoDesde). No se prepara ni se despacha hasta que un admin resuelva la revisión. PEDIDO_INCONSISTENTE: algún ítem está mal guardado (un set sin nada elegido o un ítem común con elegidos); no se prepara, no se despacha y no se entrega, sea cual sea el destino. */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1870,7 +1870,7 @@ export interface paths {
                 401: components["responses"]["NoAutorizado"];
                 403: components["responses"]["SinPermiso"];
                 404: components["responses"]["NoEncontrado"];
-                /** @description PEDIDO_PAGADO (primero hay que devolver el pago), COMPROBANTE_INFORMADO (falta confirmaSinPago) o PAGO_EN_CURSO (el pedido tiene link de Mercado Pago: lo cancela el job). */
+                /** @description PEDIDO_INCONSISTENTE (algún ítem está mal guardado: no se sabe qué stock devolver; se revisa a mano), PEDIDO_PAGADO (primero hay que devolver el pago), COMPROBANTE_INFORMADO (falta confirmaSinPago) o PAGO_EN_CURSO (el pedido tiene link de Mercado Pago: lo cancela el job). */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -3765,6 +3765,13 @@ export interface components {
              */
             totalEsperado: string;
             notas?: string | null;
+            /** @description Elección del aviso de privacidad: si la clienta acepta que se le informe la compra a Meta. Ausente = false. Solo un booleano: otro tipo es 400. */
+            consentimientoMeta?: boolean;
+            /**
+             * @description Versión del texto de privacidad que vio. Si no es una versión publicada, el consentimiento se guarda como false (la compra sigue igual).
+             * @example 1
+             */
+            versionPrivacidad?: string;
         };
         PedidoCreado: {
             /** @example VEL-4K7Q2X */
@@ -3903,6 +3910,8 @@ export interface components {
              * @description Desde cuándo un pago de Mercado Pago dejó el cobro en duda (devuelto, devuelto en parte, contracargo, disputa o un estado desconocido). Mientras no sea null, el pedido no se prepara ni se despacha: la dueña revisa y lo resuelve con POST /admin/pedidos/{id}/revision-pago/resolucion. Resolver no cambia el estado del pago.
              */
             revisionPagoDesde: string | null;
+            /** @description true si algún ítem está mal guardado (un set sin nada elegido o un ítem común con elegidos). No se puede preparar, despachar, entregar ni cancelar: responde 409 PEDIDO_INCONSISTENTE. Lo calcula la API con los ítems del pedido; si el dato no se puede leer, vale true. */
+            inconsistente: boolean;
         };
         /** @description Detalle de un pedido en el panel. No incluye datos internos del procesador de pagos. Lo que escribe la clienta (nombre, dirección, notas) se muestra siempre como texto. */
         PedidoAdminDetalle: {
@@ -3951,6 +3960,8 @@ export interface components {
              * @description Desde cuándo un pago de Mercado Pago dejó el cobro en duda (devuelto, devuelto en parte, contracargo, disputa o un estado desconocido). Mientras no sea null, el pedido no se prepara ni se despacha: la dueña revisa y lo resuelve con POST /admin/pedidos/{id}/revision-pago/resolucion. Resolver no cambia el estado del pago.
              */
             revisionPagoDesde: string | null;
+            /** @description true si algún ítem está mal guardado (un set sin nada elegido o un ítem común con elegidos). No se puede preparar, despachar, entregar ni cancelar: responde 409 PEDIDO_INCONSISTENTE. Lo calcula la API con los ítems del pedido; si el dato no se puede leer, vale true. */
+            inconsistente: boolean;
             cliente: {
                 nombre: string;
                 /**
@@ -4015,7 +4026,7 @@ export interface components {
                 cantidad: number;
                 subtotal: string;
                 esSet: boolean;
-                /** @description true si es un set sin nada elegido o un ítem común con elegidos: el pedido está mal guardado. Revisalo antes de armar; cancelarlo responde PEDIDO_INCONSISTENTE. */
+                /** @description true si es un set sin nada elegido o un ítem común con elegidos: el pedido está mal guardado. Revisalo antes de armar; prepararlo, despacharlo, entregarlo o cancelarlo responde 409 PEDIDO_INCONSISTENTE. */
                 inconsistente: boolean;
                 /** @description Lo elegido en un set, congelado, en el orden de sus partes. En un ítem común, vacío. */
                 componentes: {

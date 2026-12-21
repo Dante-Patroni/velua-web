@@ -26,6 +26,7 @@ const detalle = (cambios: Partial<PedidoAdminDetalle> = {}): PedidoAdminDetalle 
   expiraEn: null,
   avisoVencido: false,
   revisionPagoDesde: null,
+  inconsistente: false,
   cliente: {
     nombre: "Lucía Fernández",
     email: "lucia@example.com",

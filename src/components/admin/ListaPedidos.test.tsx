@@ -22,6 +22,7 @@ const fila = (cambios: Partial<PedidoAdminFila> = {}): PedidoAdminFila => ({
   expiraEn: null,
   avisoVencido: false,
   revisionPagoDesde: null,
+  inconsistente: false,
   ...cambios,
 });
 
