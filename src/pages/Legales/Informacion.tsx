@@ -108,15 +108,26 @@ export function Informacion() {
             <strong className="font-medium text-tinta">Qué datos pedimos y para qué.</strong> Para tu pedido: nombre,
             mail y teléfono (obligatorios, sin ellos no podemos tomarlo), DNI (opcional) y, si es con envío, la dirección.
             Los usamos solo para preparar y entregar tu pedido, avisarte cómo va y emitir la factura.{" "}
-            <strong className="font-medium text-tinta">No los vendemos ni los usamos para publicidad.</strong> No hay
-            cuentas de cliente: el carrito queda guardado solo en tu navegador.
+            <strong className="font-medium text-tinta">No los vendemos.</strong> Si lo aceptás en el aviso de privacidad,
+            cuando se aprueba el pago de una compra hecha en la tienda le avisamos a{" "}
+            <strong className="font-medium text-tinta">Meta</strong> (Facebook e Instagram) que hubo una compra, con el
+            importe, tu mail cifrado (convertido en un código, para que no viaje legible) y el tipo de navegador y
+            dispositivo que usás, para medir nuestros anuncios. Meta puede relacionar esa compra con tu cuenta de
+            Facebook o Instagram, según su propia política de privacidad. Meta no recibe tu nombre, teléfono, DNI,
+            dirección ni qué productos compraste. Si no lo aceptás, no le enviamos nada y comprás igual. Podés cambiar tu
+            elección cuando quieras desde «Preferencias de privacidad», al pie de la página: el cambio vale para las
+            compras siguientes, y lo que ya se envió de compras anteriores no se puede retirar de Meta desde la tienda.
+            No hay cuentas de cliente: el carrito y tu elección del aviso de privacidad quedan guardados solo en tu
+            navegador.
           </p>
           <p>
-            <strong className="font-medium text-tinta">Quién más los recibe.</strong> Solo lo necesario para cumplir con
+            <strong className="font-medium text-tinta">Quién más los recibe.</strong> Lo necesario para cumplir con
             tu pedido: <strong className="font-medium text-tinta">Mercado Pago</strong>, si pagás por ahí;{" "}
             <strong className="font-medium text-tinta">la empresa de envíos</strong>, tu nombre y dirección; y los{" "}
             <strong className="font-medium text-tinta">proveedores técnicos</strong> que alojan la tienda y envían los
-            mails (<strong className="font-medium text-tinta">Railway, Vercel y Resend</strong>).
+            mails (<strong className="font-medium text-tinta">Railway, Vercel y Resend</strong>).{" "}
+            Y, solo si lo aceptaste, <strong className="font-medium text-tinta">Meta Platforms, Inc.</strong>, con sede
+            en Estados Unidos, para medir los anuncios, como se explica arriba.
           </p>
           <p>
             <strong className="font-medium text-tinta">Cuánto los guardamos.</strong> Mientras haga falta para tu pedido y
