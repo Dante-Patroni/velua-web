@@ -5,6 +5,7 @@ import { esEnteroPositivo } from "@/carrito/carrito.utils";
 import { crearPedido, listarZonasEnvio } from "@/lib/api/pedidos.api";
 import { ErrorApi } from "@/lib/apiFetch";
 import { destinoDePago, type DestinoPago } from "@/lib/pagos";
+import { consentimientoVigente, VERSION_PRIVACIDAD } from "@/privacidad/consentimiento";
 import type { PedidoEntrada, ZonaEnvio } from "@/types";
 import type { MedioPago } from "./Checkout.utils";
 
@@ -45,7 +46,8 @@ const leerMedioPago = (valor: string): MedioPago | null =>
 /**
  * @description Arma el pedido a partir del formulario del checkout. El carrito
  * viaja en un campo oculto con solo ids y cantidades (se vuelve a sanear), y el
- * total esperado es el que la clienta vio en pantalla. El medio de pago es
+ * total esperado es el que la clienta vio en pantalla. Lleva siempre la elección
+ * de privacidad (booleano) y la versión del texto: sin aceptación vigente, false. El medio de pago es
  * Mercado Pago o transferencia; si está disponible lo decide la API al crear el
  * pedido. La validación de los datos de la
  * clienta la hace la API, que responde por campo.
@@ -64,6 +66,9 @@ export const leerPedido = (datos: FormData): PedidoEntrada | null => {
 
   if (!medioPago) return null;
 
+  // Se lee ahora, al enviar, no al cargar la página. Sin elección vigente aceptada es false.
+  const privacidad = { consentimientoMeta: consentimientoVigente(), versionPrivacidad: VERSION_PRIVACIDAD };
+
   const cliente = {
     nombre: texto(datos, "nombre"),
     email: texto(datos, "email"),
@@ -72,7 +77,7 @@ export const leerPedido = (datos: FormData): PedidoEntrada | null => {
   };
 
   if (metodo === "retiro") {
-    return { items, cliente, entrega: { metodo }, medioPago, totalEsperado };
+    return { items, cliente, entrega: { metodo }, medioPago, totalEsperado, ...privacidad };
   }
 
   const zonaEnvioId = Number(texto(datos, "zonaEnvioId"));
@@ -96,6 +101,7 @@ export const leerPedido = (datos: FormData): PedidoEntrada | null => {
     },
     medioPago,
     totalEsperado,
+    ...privacidad,
   };
 };
 
