@@ -120,8 +120,14 @@ Está prohibido replicar en TypeScript la lógica del cotizador del backend, aun
 ### 5.2 El carrito guarda ids y cantidades, nunca precios
 
 ```ts
-type ItemCarrito = { varianteId: number; cantidad: number };
+type ItemCarrito = {
+  varianteId: number;
+  cantidad: number;
+  elecciones?: { parteId: number; componentes: number[] }[]; // solo en un set
+};
 ```
+
+Todo son ids. `elecciones` existe solo en un set y guarda qué variante se eligió en cada parte; qué lleva adentro lo devuelve la cotización. La identidad de una línea es la variante más sus elecciones normalizadas (`claveLinea`): dos líneas con la misma identidad se juntan, porque la API rechaza dos líneas iguales. Al leer `localStorage` una línea con cualquier clave fuera de `varianteId`, `cantidad` y `elecciones`, o con la forma inválida, se descarta entera.
 
 Nada de nombre, precio ni imagen persistidos. Al montar, el carrito se rehidrata pidiendo la cotización al backend, que devuelve los datos actuales de cada variante.
 

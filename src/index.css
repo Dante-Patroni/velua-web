@@ -40,6 +40,28 @@
   --font-sans: Karla, system-ui, sans-serif;
 }
 
+/*
+ * Alto de la barra fija de "Agregar al carrito" de un set en el teléfono. La
+ * barra y la reserva que deja el layout abajo leen este mismo valor, así el pie
+ * termina justo por encima de la barra.
+ */
+:root {
+  --alto-barra-set: 6.75rem;
+}
+
+/*
+ * Con la barra fija, lo que recibe el foco con Tab no puede quedar debajo de
+ * ella (WCAG 2.2, 2.4.11, técnica F110): el navegador deja ese margen al
+ * desplazar la página hasta el elemento. La reserva del layout cubre solo el
+ * final de la página; esto cubre el medio. Solo en el teléfono y solo si la
+ * página tiene la barra.
+ */
+@media (width < 48rem) {
+  html:has([data-barra-set]) {
+    scroll-padding-bottom: calc(var(--alto-barra-set) + env(safe-area-inset-bottom));
+  }
+}
+
 @layer base {
   html {
     @apply bg-crema font-sans text-tinta antialiased;
