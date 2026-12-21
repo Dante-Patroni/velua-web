@@ -11,6 +11,8 @@ import {
   WHATSAPP_NUMERO,
 } from "@/lib/mappings";
 import { enlaceWhatsApp } from "@/lib/utils";
+import { usePrivacidad } from "@/privacidad/usePrivacidad";
+import { textoEleccionActual } from "./AvisoPrivacidad.utils";
 
 const claseEnlace = "underline-offset-4 hover:underline";
 const claseTituloColumna = "text-xs font-bold tracking-[0.14em] uppercase";
@@ -24,6 +26,7 @@ const claseTituloColumna = "text-xs font-bold tracking-[0.14em] uppercase";
 export function PieTienda({ categorias }: { categorias: Categoria[] }) {
   const whatsapp = enlaceWhatsApp(WHATSAPP_NUMERO);
   const anio = new Date().getFullYear();
+  const { eleccion, reabrirAviso } = usePrivacidad();
 
   return (
     <footer className="bg-tinta text-crema-clara">
@@ -109,6 +112,11 @@ export function PieTienda({ categorias }: { categorias: Categoria[] }) {
                 >
                   {DEFENSA_CONSUMIDOR.texto}
                 </a>
+              </li>
+              <li>
+                <button type="button" onClick={reabrirAviso} className={`${claseEnlace} cursor-pointer text-left`}>
+                  Preferencias de privacidad ({textoEleccionActual(eleccion)})
+                </button>
               </li>
               <li>
                 <a href={DATA_FISCAL.url} target="_blank" rel="noopener noreferrer">
