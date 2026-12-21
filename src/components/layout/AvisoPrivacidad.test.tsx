@@ -41,6 +41,8 @@ describe("AvisoPrivacidad", () => {
     expect(html).toContain('aria-label="Aviso de privacidad"');
     expect(html).toContain("Tu privacidad.");
     expect(html).toContain("le avisaremos a Meta (Facebook e Instagram)");
+    expect(html).toContain("tu mail convertido en un código (hash)");
+    expect(html).not.toContain("mail cifrado");
     expect(html).toContain("Si rechazás, comprás igual.");
     expect(html).toContain("Rechazar");
     expect(html).toContain("Aceptar");

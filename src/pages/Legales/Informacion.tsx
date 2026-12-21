@@ -111,7 +111,7 @@ export function Informacion() {
             <strong className="font-medium text-tinta">No los vendemos.</strong> Si lo aceptás en el aviso de privacidad,
             cuando se aprueba el pago de una compra hecha en la tienda le avisamos a{" "}
             <strong className="font-medium text-tinta">Meta</strong> (Facebook e Instagram) que hubo una compra, con el
-            importe, tu mail cifrado (convertido en un código, para que no viaje legible) y el tipo de navegador y
+            importe, tu mail convertido en un código (hash), que no viaja legible y que Meta usa para reconocer tu cuenta, y el tipo de navegador y
             dispositivo que usás, para medir nuestros anuncios. Meta puede relacionar esa compra con tu cuenta de
             Facebook o Instagram, según su propia política de privacidad. Meta no recibe tu nombre, teléfono, DNI,
             dirección ni qué productos compraste. Si no lo aceptás, no le enviamos nada y comprás igual. Podés cambiar tu

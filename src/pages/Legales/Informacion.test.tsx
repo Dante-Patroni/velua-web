@@ -71,6 +71,10 @@ describe("textos de privacidad (v1)", () => {
   it("explican qué se le avisa a Meta, qué no, y cómo cambiar la elección", () => {
     expect(plano).toContain("Si lo aceptás en el aviso de privacidad");
     expect(plano).toContain("el cambio vale para las compras siguientes");
+    expect(plano).toContain(
+      "tu mail convertido en un código (hash), que no viaja legible y que Meta usa para reconocer tu cuenta,",
+    );
+    expect(plano).not.toContain("mail cifrado");
     expect(plano).toContain("Meta Platforms, Inc.");
     expect(plano).toContain("Meta no recibe tu nombre, teléfono, DNI, dirección ni qué productos compraste");
     expect(plano).toContain("Preferencias de privacidad");

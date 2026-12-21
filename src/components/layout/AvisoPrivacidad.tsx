@@ -26,7 +26,7 @@ export function AvisoPrivacidad() {
           <strong className="font-medium text-tinta">Tu privacidad.</strong>{" "}
           Usamos solo lo necesario para que la tienda funcione. Si aceptás,
           cuando compres le avisaremos a Meta (Facebook e Instagram) de esa
-          compra —el importe, tu mail cifrado y el tipo de navegador— para medir
+          compra —el importe, tu mail convertido en un código (hash) y el tipo de navegador— para medir
           nuestros anuncios. Si rechazás, comprás igual.
         </p>
         <div className="flex shrink-0 flex-wrap items-center gap-3">
