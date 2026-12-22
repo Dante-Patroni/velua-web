@@ -7,6 +7,7 @@ import {
   ETIQUETAS_ESTADO_PEDIDO,
   ETIQUETAS_MEDIO_PAGO,
 } from "@/lib/mappings";
+import { filaParaRevisar } from "@/pages/Admin/Pedido.sets";
 import type { PedidoAdminFila } from "@/types";
 
 /**
@@ -27,6 +28,22 @@ function Pago({ pedido }: { pedido: PedidoAdminFila }) {
         </span>
       )}
     </>
+  );
+}
+
+/**
+ * @description Marca «Revisar» de un pedido mal guardado (D2). Falla cerrado: se
+ * muestra si la marca de la API no es exactamente `false`.
+ * @param props Datos del pedido.
+ * @param props.pedido Fila del listado.
+ * @returns La marca, o null.
+ */
+function MarcaRevisar({ pedido }: { pedido: PedidoAdminFila }) {
+  if (!filaParaRevisar(pedido)) return null;
+  return (
+    <span className="mt-1 inline-block rounded bg-crema-calida px-2 py-0.5 text-xs text-error">
+      Revisar: mal guardado
+    </span>
   );
 }
 
@@ -66,6 +83,7 @@ export function ListaPedidos({ datos }: { datos: PedidoAdminFila[] }) {
                   <span className="block text-xs text-texto-suave">
                     {formatearFechaHora(p.creadoEn)}
                   </span>
+                  <MarcaRevisar pedido={p} />
                 </td>
                 <td className="px-4 py-4 text-sm text-tinta">{p.clienteNombre}</td>
                 <td className="px-4 py-4 font-display text-lg text-tinta">
@@ -101,6 +119,7 @@ export function ListaPedidos({ datos }: { datos: PedidoAdminFila[] }) {
                 <span className="block text-xs text-texto-suave">
                   {formatearFechaHora(p.creadoEn)}
                 </span>
+                <MarcaRevisar pedido={p} />
               </div>
               <span className="font-display text-lg text-tinta">{formatearPrecio(p.total)}</span>
             </div>

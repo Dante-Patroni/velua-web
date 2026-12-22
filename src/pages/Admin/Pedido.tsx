@@ -1,6 +1,7 @@
 import { Link, useFetcher, useLoaderData } from "react-router-dom";
 import { useAuth } from "@/auth/useAuth";
 import { ConfirmarPago } from "@/components/admin/ConfirmarPago";
+import { ProductosPedido } from "@/components/admin/ProductosPedido";
 import { VentaEnPersona } from "@/components/admin/VentaEnPersona";
 import { Button } from "@/components/ui/Button";
 import { ErrorCampo } from "@/components/ui/ErrorCampo";
@@ -18,6 +19,7 @@ import {
   ETIQUETAS_ORIGEN_EVENTO,
   obtenerMensajeError,
 } from "@/lib/mappings";
+import { TEXTO_PEDIDO_ROTO, pedidoRoto } from "./Pedido.sets";
 import { accionesDelPedido, erroresSinBoton, formulariosVisibles, puedeVerCancelacion } from "./Pedido.utils";
 import { textoCambioEvento } from "./Pedidos.utils";
 
@@ -121,20 +123,7 @@ export function DetallePedido({ pedido }: { pedido: PedidoAdminDetalle }) {
       </Bloque>
 
       <Bloque titulo="Productos">
-        <ul className="divide-y divide-borde">
-          {pedido.items.map((item, i) => (
-            <li key={i} className="flex justify-between gap-3 py-2 text-sm">
-              <div>
-                <span className="block text-tinta">{item.producto}</span>
-                <span className="block text-xs text-texto-suave">
-                  {item.variante} · {oGuion(item.sku)} · {item.cantidad} ×{" "}
-                  {formatearPrecio(item.precioUnitario)}
-                </span>
-              </div>
-              <span className="text-tinta">{formatearPrecio(item.subtotal)}</span>
-            </li>
-          ))}
-        </ul>
+        <ProductosPedido items={pedido.items} oGuion={oGuion} />
       </Bloque>
 
       <Bloque titulo="Totales">
@@ -237,7 +226,8 @@ export function AccionesPedido({ pedido }: { pedido: PedidoAdminDetalle }) {
   const cobro = useFetcher<ErrorAccionPedido | null>();
   const medio = useFetcher<ErrorAccionPedido | null>();
 
-  const acciones = accionesDelPedido(pedido);
+  // Un pedido mal guardado no ofrece preparar ni cancelar: la API igual lo rechaza (D1).
+  const acciones = accionesDelPedido(pedido, pedidoRoto(pedido));
   const esAdmin = usuario.rol === "admin";
   const mostrarCancelacion = puedeVerCancelacion(acciones, esAdmin);
   const visibles = formulariosVisibles(acciones, esAdmin);
@@ -452,6 +442,12 @@ export function Pedido() {
           {ETIQUETAS_ESTADO_PEDIDO[pedido.estadoPedido]}
         </p>
       </header>
+
+      {pedidoRoto(pedido) && (
+        <p role="alert" className="rounded-lg border border-error px-4 py-3 text-sm text-error">
+          {TEXTO_PEDIDO_ROTO}
+        </p>
+      )}
 
       {/* La key reinicia los fetchers al pasar a otro pedido: el error de una acción
           sobre un pedido no puede quedar a la vista en el siguiente. */}

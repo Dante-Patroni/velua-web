@@ -55,12 +55,16 @@ function siguienteAvance(estado: EstadoPedido): IntencionPreparacion | null {
  * reglas de la API solo para no mostrar botones que van a fallar: la que decide
  * es la API. El rol se controla aparte, en la pantalla.
  * @param pedido Estados, método de entrega y datos del pago.
+ * @param roto Si el pedido está mal guardado: no se ofrece preparar, despachar,
+ *   entregar ni cancelar (la API responde PEDIDO_INCONSISTENTE, D1). Es obligatorio,
+ *   sin valor por defecto: un `false` implícito fallaría abierto (revisión del mentor, #78).
  * @returns Los botones a mostrar y qué pide cada uno.
  */
-export function accionesDelPedido(pedido: DatosAcciones): AccionesPedido {
-  const avance = pedido.estadoPago === "aprobado" ? siguienteAvance(pedido.estadoPedido) : null;
+export function accionesDelPedido(pedido: DatosAcciones, roto: boolean): AccionesPedido {
+  const avance = pedido.estadoPago === "aprobado" && !roto ? siguienteAvance(pedido.estadoPedido) : null;
 
   const cancelable =
+    !roto &&
     pedido.estadoPedido === "nuevo" &&
     (pedido.estadoPago === "pendiente" || pedido.estadoPago === "rechazado");
 
