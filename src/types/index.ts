@@ -27,6 +27,9 @@ export type ComponentePedido = Esquemas["ComponentePedido"];
 export type AvisoCotizacion = Esquemas["AvisoCotizacion"];
 export type MotivoAviso = AvisoCotizacion["motivo"];
 export type ZonaEnvio = Esquemas["ZonaEnvio"];
+export type EnvioCorreoEntrada = Esquemas["EnvioCorreoEntrada"];
+export type ProvinciaCorreo = EnvioCorreoEntrada["provincia"];
+export type SucursalCorreo = Esquemas["SucursalCorreo"];
 
 // Pedidos y pago
 export type PedidoEntrada = Esquemas["PedidoEntrada"];

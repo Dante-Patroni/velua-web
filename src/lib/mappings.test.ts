@@ -10,7 +10,10 @@ import {
   MENSAJES_ERROR,
   TEXTOS_ESTADO_PAGO,
   MENSAJE_ERROR_POR_DEFECTO,
+  MENSAJES_ENVIO_NO_DISPONIBLE,
+  PROVINCIAS_CORREO,
   mensajeDeError,
+  mensajeEnvioNoDisponible,
   obtenerMensajeError,
   AYUDA_OLVIDE_CONTRASENA,
 } from "./mappings";
@@ -27,7 +30,7 @@ const CODIGOS_DE_LA_API = [
   "TIPO_ARCHIVO_INVALIDO", "ARCHIVO_DEMASIADO_GRANDE", "ERROR_AL_SUBIR",
   "CATEGORIA_PADRE_INVALIDA", "CATEGORIA_CON_HIJAS", "CATEGORIA_CON_PRODUCTOS", "PRODUCTO_CON_VENTAS",
   "CARRITO_DESACTUALIZADO", "CARRITO_SIN_ITEMS_VALIDOS", "ERROR_INTERNO", "ORIGEN_NO_PERMITIDO", "PEDIDO_NO_PAGABLE", "PEDIDO_VENCIDO", "PEDIDO_YA_PAGADO", "PAGO_EN_PROCESO", "PEDIDO_EN_REVISION", "PROCESADOR_NO_CONFIGURADO", "PROCESADOR_NO_DISPONIBLE", "MEDIO_PAGO_NO_DISPONIBLE", "STOCK_INSUFICIENTE", "TOTAL_CAMBIO", "CLAVE_REUTILIZADA", "ZONA_INVALIDA",
-  "OPERACION_YA_USADA", "REVISION_DE_PAGO_PENDIENTE", "CONFLICTO_REINTENTABLE",
+  "OPERACION_YA_USADA", "REVISION_DE_PAGO_PENDIENTE", "CONFLICTO_REINTENTABLE", "ENVIO_NO_DISPONIBLE",
 ];
 
 describe("obtenerMensajeError", () => {
@@ -362,5 +365,46 @@ describe("avisos de sets en la tienda", () => {
     expect(MENSAJES_AVISO.ELECCION_INVALIDA({ varianteId: 40, motivo: "ELECCION_INVALIDA" })).toMatch(
       /volvé a armarlo/i,
     );
+  });
+});
+
+describe("envío por Correo", () => {
+  const SIN_COTIZAR =
+    "No pudimos cotizar el envío por Correo en este momento. Podés elegir Retiro o escribirnos por WhatsApp.";
+  const NO_ENVIABLE =
+    "Este pedido no se puede enviar por Correo desde la tienda. Escribinos por WhatsApp y lo coordinamos.";
+
+  it.each([
+    ["DESHABILITADO", SIN_COTIZAR],
+    ["CORREO_NO_DISPONIBLE", SIN_COTIZAR],
+    ["SIN_TARIFA", SIN_COTIZAR],
+    ["PESO_INVALIDO", NO_ENVIABLE],
+    ["NO_ENTRA", NO_ENVIABLE],
+    ["EXCEDE_LIMITES", NO_ENVIABLE],
+    ["SUCURSAL_INVALIDA", "Esa sucursal ya no está disponible. Elegí otra."],
+  ])("el motivo %s tiene su mensaje", (motivo, esperado) => {
+    expect(mensajeEnvioNoDisponible(motivo)).toBe(esperado);
+    expect(MENSAJES_ENVIO_NO_DISPONIBLE).toHaveProperty(motivo);
+  });
+
+  it.each([undefined, "", "TIMEOUT", "HTTP_500", "constructor", "__proto__"])(
+    "un motivo desconocido (%j) cae en el genérico, sin mostrar el código",
+    (motivo) => {
+      expect(mensajeEnvioNoDisponible(motivo)).toBe(SIN_COTIZAR);
+    },
+  );
+
+  it("ENVIO_NO_DISPONIBLE tiene mensaje general, sin el código crudo", () => {
+    expect(obtenerMensajeError("ENVIO_NO_DISPONIBLE", "checkout")).toBe(SIN_COTIZAR);
+  });
+
+  it("las provincias son las 24 del Correo, sin I, O ni Ñ, con la letra que viaja", () => {
+    const letras = PROVINCIAS_CORREO.map(({ codigo }) => codigo);
+
+    expect(letras).toHaveLength(24);
+    expect(new Set(letras).size).toBe(24);
+    expect(letras.join("")).toBe("ABCDEFGHJKLMNPQRSTUVWXYZ");
+    expect(PROVINCIAS_CORREO.find(({ codigo }) => codigo === "X")?.nombre).toBe("Córdoba");
+    expect(PROVINCIAS_CORREO.find(({ codigo }) => codigo === "C")?.nombre).toBe("CABA");
   });
 });
