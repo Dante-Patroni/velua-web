@@ -269,3 +269,88 @@ describe("elección de privacidad en el pedido", () => {
     expect(leerPedido(formulario(retiro))?.consentimientoMeta).toBe(true);
   });
 });
+
+describe("envío por Correo en el pedido", () => {
+  const domicilio = {
+    ...retiro,
+    metodo: "correo",
+    correoTipo: "domicilio",
+    correoProvincia: "X",
+    correoCp: "5000",
+    calle: "San Martín",
+    numero: "123",
+    extra: "Piso 2",
+    ciudad: "Córdoba",
+  };
+
+  const sucursal = {
+    ...retiro,
+    metodo: "correo",
+    correoTipo: "sucursal",
+    correoProvincia: "B",
+    correoSucursal: "B0123",
+  };
+
+  it("a domicilio: claves exactas, y provincia y cp solo en `correo`, nunca en la dirección", () => {
+    const entrega = leerPedido(formulario(domicilio))?.entrega;
+
+    expect(entrega).toEqual({
+      metodo: "correo",
+      correo: { tipo: "domicilio", provincia: "X", cp: "5000" },
+      direccion: { calle: "San Martín", numero: "123", extra: "Piso 2", ciudad: "Córdoba" },
+    });
+    expect(Object.keys(entrega!.correo!)).toEqual(["tipo", "provincia", "cp"]);
+    expect(entrega!.direccion).not.toHaveProperty("provincia");
+    expect(entrega!.direccion).not.toHaveProperty("cp");
+    expect(entrega).not.toHaveProperty("zonaEnvioId");
+  });
+
+  it("a domicilio: el extra vacío va como null", () => {
+    expect(leerPedido(formulario({ ...domicilio, extra: "" }))?.entrega.direccion?.extra).toBeNull();
+  });
+
+  it("a sucursal: claves exactas, sin dirección y sin cp", () => {
+    const entrega = leerPedido(formulario(sucursal))?.entrega;
+
+    expect(entrega).toEqual({
+      metodo: "correo",
+      correo: { tipo: "sucursal", provincia: "B", sucursal: "B0123" },
+    });
+    expect(Object.keys(entrega!.correo!)).toEqual(["tipo", "provincia", "sucursal"]);
+    expect(entrega).not.toHaveProperty("direccion");
+    expect(entrega).not.toHaveProperty("zonaEnvioId");
+  });
+
+  it("a sucursal: ignora una dirección o un cp que lleguen en el formulario", () => {
+    const entrega = leerPedido(
+      formulario({ ...sucursal, calle: "Falsa", numero: "1", ciudad: "X", correoCp: "5000" }),
+    )?.entrega;
+
+    expect(entrega).not.toHaveProperty("direccion");
+    expect(entrega!.correo).not.toHaveProperty("cp");
+  });
+
+  it("no manda costo ni precio del envío, solo el total que la clienta vio", () => {
+    const pedido = leerPedido(formulario({ ...domicilio, costoEnvio: "1.00", precio: "1.00" }))!;
+
+    expect(JSON.stringify(pedido)).not.toMatch(/costo|precio/i);
+    expect(pedido.totalEsperado).toBe("17000.00");
+  });
+
+  it("lleva igual la elección de privacidad", () => {
+    expect(leerPedido(formulario(domicilio))).toMatchObject({ consentimientoMeta: false, versionPrivacidad: "1" });
+  });
+
+  it.each([
+    ["una provincia que no es del Correo", { ...domicilio, correoProvincia: "I" }],
+    ["una provincia vacía", { ...sucursal, correoProvincia: "" }],
+    ["un tipo desconocido", { ...domicilio, correoTipo: "puerta" }],
+  ])("se rechaza con %s", (_caso, campos) => {
+    expect(leerPedido(formulario(campos))).toBeNull();
+  });
+
+  it("un CP o una sucursal incompletos se mandan tal cual: lo valida la API, por campo", () => {
+    expect(leerPedido(formulario({ ...domicilio, correoCp: "50" }))?.entrega.correo?.cp).toBe("50");
+    expect(leerPedido(formulario({ ...sucursal, correoSucursal: "" }))?.entrega.correo?.sucursal).toBe("");
+  });
+});
