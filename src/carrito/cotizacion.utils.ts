@@ -37,17 +37,23 @@ export const coincideConCotizacion = (
 };
 
 /**
- * @description Identifica con qué zona y medio de pago se cotizó. Dos
- * cotizaciones del mismo carrito con distinta zona son distintas: el envío
- * cambia el total. Sirve para saber si lo cotizado sigue valiendo.
- * @param opciones Zona de envío y medio de pago, o nada para el carrito.
- * @returns Una cadena estable: la misma zona y medio dan siempre la misma clave.
+ * @description Identifica con qué zona, envío por Correo y medio de pago se
+ * cotizó. Dos cotizaciones del mismo carrito con distinto envío son distintas:
+ * el envío cambia el total. Sirve para saber si lo cotizado sigue valiendo.
+ * @param opciones Zona o Correo y medio de pago, o nada para el carrito.
+ * @returns Una cadena estable: las mismas opciones dan siempre la misma clave.
  */
-export const claveCotizacion = (opciones: OpcionesCotizacion = {}): string =>
-  JSON.stringify({
+export const claveCotizacion = (opciones: OpcionesCotizacion = {}): string => {
+  const { correo } = opciones;
+
+  return JSON.stringify({
     zonaEnvioId: opciones.zonaEnvioId ?? null,
+    correo: correo
+      ? { tipo: correo.tipo, provincia: correo.provincia, cp: correo.cp ?? null, sucursal: correo.sucursal ?? null }
+      : null,
     medioPago: opciones.medioPago ?? null,
   });
+};
 
 /**
  * @description Decide si lo que la clienta ve está confirmado por la API: el
@@ -85,7 +91,7 @@ export type ResultadoCotizacion =
   /** Ninguno de los productos se puede vender. */
   | { tipo: "sin_items_validos" }
   /** Falló la red o la API respondió un error: el carrito queda como estaba. */
-  | { tipo: "error"; codigo: string };
+  | { tipo: "error"; codigo: string; motivo?: string };
 
 /**
  * @description Cotiza un carrito y decide qué hacer con la respuesta, sin
@@ -121,8 +127,11 @@ export const resolverCotizacion = async (
 
     const codigo = error instanceof ErrorApi ? error.codigo : "ERROR_DESCONOCIDO";
 
-    return codigo === "CARRITO_SIN_ITEMS_VALIDOS"
-      ? { tipo: "sin_items_validos" }
-      : { tipo: "error", codigo };
+    if (codigo === "CARRITO_SIN_ITEMS_VALIDOS") return { tipo: "sin_items_validos" };
+
+    // Solo se conserva el motivo, un código de la API: nunca su texto.
+    const motivo = error instanceof ErrorApi ? error.details?.motivo : undefined;
+
+    return motivo ? { tipo: "error", codigo, motivo } : { tipo: "error", codigo };
   }
 };
