@@ -82,6 +82,14 @@ describe("errorDeCampo", () => {
     expect(errorDeCampo(details, "cliente.email")).toBe("Email inválido");
   });
 
+  it("muestra el error de la zona gratis en el código postal, no como error general", () => {
+    const deLaApi = { "entrega.direccion.cp": "Ese código postal no corresponde a la zona elegida" };
+
+    expect(errorDeCampo(deLaApi, "cp")).toBe("Ese código postal no corresponde a la zona elegida");
+    expect(errorDeCampo(deLaApi, "calle")).toBeUndefined();
+    expect(errorDeCampo(deLaApi, "zonaEnvioId")).toBeUndefined();
+  });
+
   it("no confunde un campo con otro que solo termina parecido", () => {
     expect(errorDeCampo({ "cliente.nombre": "Falta" }, "ombre")).toBeUndefined();
   });

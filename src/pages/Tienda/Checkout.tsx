@@ -12,6 +12,7 @@ import { componentesDeCotizacion } from "@/components/tienda/ComponentesSet.util
 import { OpcionMedioPago } from "@/components/tienda/OpcionMedioPago";
 import { Button } from "@/components/ui/Button";
 import { ErrorCampo } from "@/components/ui/ErrorCampo";
+import { AvisoRetiro } from "@/components/tienda/AvisoRetiro";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Precio } from "@/components/ui/Precio";
@@ -237,6 +238,8 @@ export function Checkout() {
                     <option value="retiro">Retiro en persona</option>
                   </Select>
                 </Campo>
+
+                {metodo === "envio" && <AvisoRetiro />}
 
                 {metodo === "envio" && (
                   <>
