@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Form, Link, useActionData, useLoaderData, useNavigate, useNavigation } from "react-router-dom";
 
 import { claveLinea } from "@/carrito/carrito.utils";
@@ -11,41 +11,28 @@ import { ComponentesSet } from "@/components/tienda/ComponentesSet";
 import { componentesDeCotizacion } from "@/components/tienda/ComponentesSet.utils";
 import { OpcionMedioPago } from "@/components/tienda/OpcionMedioPago";
 import { Button } from "@/components/ui/Button";
-import { ErrorCampo } from "@/components/ui/ErrorCampo";
 import { AvisoRetiro } from "@/components/tienda/AvisoRetiro";
+import { Campo } from "@/components/tienda/CampoFormulario";
+import { EnvioCorreo } from "@/components/tienda/EnvioCorreo";
+import {
+  CORREO_INICIAL,
+  correoParaCotizar,
+  textoDemoraCorreo,
+  type EstadoCorreo,
+} from "@/components/tienda/EnvioCorreo.utils";
+import { useSucursales } from "@/components/tienda/useSucursales";
 import { Input } from "@/components/ui/Input";
-import { Label } from "@/components/ui/Label";
 import { Precio } from "@/components/ui/Precio";
 import { Select } from "@/components/ui/Select";
 import { hayImporte } from "@/lib/formato";
-import { MENSAJE_CARRITO_NO_ACTUALIZADO, obtenerMensajeError } from "@/lib/mappings";
+import { MENSAJE_CARRITO_NO_ACTUALIZADO, mensajeEnvioNoDisponible, obtenerMensajeError } from "@/lib/mappings";
 import type { ResultadoCheckout, cargarCheckout } from "./Checkout.action";
 import { type MedioPago, debeCotizarDeNuevo, errorDeCampo, mediosOfrecidos, resolverMedioPago } from "./Checkout.utils";
 
-type Metodo = "envio" | "retiro";
+type Metodo = "envio" | "retiro" | "correo";
 
 const claseSeccion = "flex flex-col gap-4";
 const claseTituloSeccion = "font-display text-2xl font-medium text-tinta";
-
-type CampoProps = {
-  id: string;
-  etiqueta: string;
-  error?: string;
-  children: ReactNode;
-};
-
-/**
- * Etiqueta, control y error de un campo. Es local: solo el checkout lo usa.
- */
-function Campo({ id, etiqueta, error, children }: CampoProps) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{etiqueta}</Label>
-      {children}
-      <ErrorCampo id={`${id}-error`} mensaje={error} />
-    </div>
-  );
-}
 
 /**
  * @description Pantalla de finalizar la compra, con Mercado Pago o transferencia.
@@ -69,13 +56,28 @@ export function Checkout() {
 
   const [metodo, setMetodo] = useState<Metodo>("envio");
   const [zonaId, setZonaId] = useState<number | null>(null);
+  const [correo, setCorreo] = useState<EstadoCorreo>(CORREO_INICIAL);
   const [medioElegido, setMedioElegido] = useState<MedioPago>("mercadopago");
 
-  const opciones = useMemo(
-    () => ({ zonaEnvioId: metodo === "envio" ? zonaId : null, medioPago: medioElegido }),
-    [metodo, zonaId, medioElegido],
+  const [versionSucursales, setVersionSucursales] = useState(0);
+  // Sigue en pantalla después de quitar la sucursal, hasta que la clienta cambie algo del envío.
+  const [sucursalRechazada, setSucursalRechazada] = useState(false);
+  const sucursales = useSucursales(correo.provincia, metodo === "correo" && correo.tipo === "sucursal", versionSucursales);
+
+  // Con el Correo se cotiza solo con la elección completa, y sin zona: son envíos distintos.
+  const envioCorreo = useMemo(
+    () => (metodo === "correo" ? correoParaCotizar(correo, sucursales.datos) : undefined),
+    [metodo, correo, sucursales.datos],
   );
-  const { cotizacion, avisos, error, cargando, alDia, descartarAvisos, reintentar } = useCotizacion(
+  const opciones = useMemo(
+    () => ({
+      zonaEnvioId: metodo === "envio" ? zonaId : metodo === "correo" ? undefined : null,
+      correo: envioCorreo,
+      medioPago: medioElegido,
+    }),
+    [metodo, zonaId, envioCorreo, medioElegido],
+  );
+  const { cotizacion, avisos, error, errorEnvio, cargando, alDia, descartarAvisos, reintentar } = useCotizacion(
     items,
     reemplazar,
     vaciar,
@@ -109,8 +111,17 @@ export function Checkout() {
 
   const confirmado = carritoConfirmado(items, cotizacion, cargando) && alDia;
   const faltaZona = metodo === "envio" && zonaId === null;
+  const faltaCorreo = metodo === "correo" && envioCorreo === undefined;
+  const sucursalInvalida = errorEnvio?.motivo === "SUCURSAL_INVALIDA";
+
+  // La sucursal que la API rechazó ya no vale: se quita y se vuelve a pedir la lista.
+  if (sucursalInvalida && correo.sucursal !== "") {
+    setCorreo({ ...correo, sucursal: "" });
+    setVersionSucursales(versionSucursales + 1);
+    setSucursalRechazada(true);
+  }
   const sinMedios = cotizacion !== null && ofrecidos.length === 0;
-  const puedePagar = confirmado && !faltaZona && !enviando && medioPago !== null && !sinMedios;
+  const puedePagar = confirmado && !faltaZona && !faltaCorreo && !enviando && medioPago !== null && !sinMedios;
   const esTransferencia = medioPago === "transferencia";
   const campo = (nombre: string) => errorDeCampo(fallo?.details, nombre);
 
@@ -232,9 +243,10 @@ export function Checkout() {
                     id="metodo"
                     name="metodo"
                     value={metodo}
-                    onChange={(evento) => setMetodo(evento.target.value === "retiro" ? "retiro" : "envio")}
+                    onChange={(evento) => setMetodo(evento.target.value === "retiro" || evento.target.value === "correo" ? evento.target.value : "envio")}
                   >
                     <option value="envio">Envío a domicilio</option>
+                    <option value="correo">Envío por Correo</option>
                     <option value="retiro">Retiro en persona</option>
                   </Select>
                 </Campo>
@@ -334,6 +346,25 @@ export function Checkout() {
                     </div>
                   </>
                 )}
+
+                {metodo === "correo" && (
+                  <>
+                    <EnvioCorreo
+                      estado={correo}
+                      onCambiar={(cambios) => {
+                        setSucursalRechazada(false);
+                        setCorreo((actual) => ({ ...actual, ...cambios }));
+                      }}
+                      sucursales={sucursales}
+                      errorDeCampo={campo}
+                    />
+                    {(errorEnvio || sucursalRechazada) && (
+                      <p role="alert" className="text-error">
+                        {mensajeEnvioNoDisponible(sucursalRechazada ? "SUCURSAL_INVALIDA" : errorEnvio?.motivo)}
+                      </p>
+                    )}
+                  </>
+                )}
               </fieldset>
 
               <fieldset className={claseSeccion}>
@@ -403,6 +434,10 @@ export function Checkout() {
                       <dd>
                         {faltaZona ? (
                           <span className="text-sm text-texto-suave">Elegí tu zona</span>
+                        ) : faltaCorreo ? (
+                          <span className="text-sm text-texto-suave">Completá los datos del envío</span>
+                        ) : errorEnvio ? (
+                          <span className="text-sm text-texto-suave">No disponible</span>
                         ) : cotizacion.envio.gratis ? (
                           <span className="font-medium text-salvia-hondo">Gratis</span>
                         ) : (
@@ -410,6 +445,16 @@ export function Checkout() {
                         )}
                       </dd>
                     </div>
+                    {metodo === "correo" &&
+                      alDia &&
+                      !errorEnvio &&
+                      cotizacion.envio.modo === "correo" &&
+                      cotizacion.envio.demoraMinDias !== undefined &&
+                      cotizacion.envio.demoraMaxDias !== undefined && (
+                        <p className="text-sm text-texto-suave">
+                          {textoDemoraCorreo(cotizacion.envio.demoraMinDias, cotizacion.envio.demoraMaxDias)}
+                        </p>
+                      )}
                     {hayImporte(cotizacion.totales.ajusteMedioPago) && cotizacion.totales.ajusteMedioPago && (
                       <div className="flex items-baseline justify-between gap-4">
                         <dt className="text-texto-suave">Descuento por medio de pago</dt>
@@ -425,7 +470,7 @@ export function Checkout() {
                       <dd>
                         <Precio
                           valor={cotizacion.totales.total}
-                          className={confirmado && !faltaZona ? "text-3xl" : "text-3xl opacity-50"}
+                          className={confirmado && !faltaZona && !faltaCorreo ? "text-3xl" : "text-3xl opacity-50"}
                         />
                       </dd>
                     </div>
@@ -448,6 +493,9 @@ export function Checkout() {
               </Button>
               {faltaZona && (
                 <p className="text-sm text-texto-suave">Elegí tu zona de envío para ver el total.</p>
+              )}
+              {faltaCorreo && (
+                <p className="text-sm text-texto-suave">Completá los datos del envío para ver el total.</p>
               )}
               <Link
                 to="/carrito"

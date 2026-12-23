@@ -52,6 +52,23 @@ describe("resolverMedioPago", () => {
   });
 });
 
+describe("errorDeCampo con el Correo", () => {
+  const details = {
+    "correo.cp": "El código postal no es válido",
+    "entrega.correo": "Faltan datos del envío",
+    "entrega.correo.provincia": "Elegí una provincia",
+    "entrega.direccion.calle": "Falta la calle",
+  };
+
+  it("cada error va a su campo", () => {
+    expect(errorDeCampo(details, "cp")).toBe("El código postal no es válido");
+    expect(errorDeCampo(details, "correo")).toBe("Faltan datos del envío");
+    expect(errorDeCampo(details, "provincia")).toBe("Elegí una provincia");
+    expect(errorDeCampo(details, "calle")).toBe("Falta la calle");
+    expect(errorDeCampo(details, "sucursal")).toBeUndefined();
+  });
+});
+
 describe("debeCotizarDeNuevo", () => {
   it.each(["CARRITO_DESACTUALIZADO", "TOTAL_CAMBIO", "STOCK_INSUFICIENTE", "MEDIO_PAGO_NO_DISPONIBLE"])(
     "%s: el estado cambió, hay que volver a cotizar",
