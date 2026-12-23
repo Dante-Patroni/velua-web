@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { cotizarCarrito, type OpcionesCotizacion } from "@/lib/api/cotizacion.api";
 import type { AvisoCotizacion, Cotizacion } from "@/types";
-import { claveCotizacion, coincideConCotizacion, resolverCotizacion } from "./cotizacion.utils";
+import { claveCotizacion, coincideConCotizacion, cotizacionAlDia, resolverCotizacion } from "./cotizacion.utils";
 import type { ItemCarrito } from "./types";
 
 /** Espera antes de cotizar, para no pedir una cotización por cada toque en "+". */
@@ -109,6 +109,9 @@ export function useCotizacion(
       if (resultado.tipo === "error") {
         // El Correo no pudo cotizar: no es un fallo del carrito, se avisa junto al envío.
         if (resultado.codigo === "ENVIO_NO_DISPONIBLE") {
+          // La cotización anterior, aunque sea de la misma clave, deja de valer: obliga a cotizar de nuevo.
+          ultimaCotizacion.current = null;
+          ultimaClave.current = null;
           setErrorEnvioPara({ clave, motivo: resultado.motivo });
           setError(null);
         } else {
@@ -158,7 +161,7 @@ export function useCotizacion(
     setErrorEnvioPara(null);
   }, []);
 
-  const alDia = claveCotizada === clave;
+  const alDia = cotizacionAlDia(claveCotizada, clave, errorEnvioPara?.clave ?? null);
   const errorEnvio = errorEnvioPara?.clave === clave ? { motivo: errorEnvioPara.motivo } : null;
 
   // Sin productos no hay nada que cotizar: se muestra el carrito vacío.

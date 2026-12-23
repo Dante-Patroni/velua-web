@@ -27,7 +27,17 @@ import { Select } from "@/components/ui/Select";
 import { hayImporte } from "@/lib/formato";
 import { MENSAJE_CARRITO_NO_ACTUALIZADO, mensajeEnvioNoDisponible, obtenerMensajeError } from "@/lib/mappings";
 import type { ResultadoCheckout, cargarCheckout } from "./Checkout.action";
-import { type MedioPago, debeCotizarDeNuevo, errorDeCampo, mediosOfrecidos, resolverMedioPago } from "./Checkout.utils";
+import {
+  type MedioPago,
+  debeCotizarDeNuevo,
+  errorDeCampo,
+  esSucursalInvalida,
+  mediosOfrecidos,
+  mensajeFalloCheckout,
+  mostrarTotal,
+  puedePagarCheckout,
+  resolverMedioPago,
+} from "./Checkout.utils";
 
 type Metodo = "envio" | "retiro" | "correo";
 
@@ -62,6 +72,7 @@ export function Checkout() {
   const [versionSucursales, setVersionSucursales] = useState(0);
   // Sigue en pantalla después de quitar la sucursal, hasta que la clienta cambie algo del envío.
   const [sucursalRechazada, setSucursalRechazada] = useState(false);
+  const [falloAtendido, setFalloAtendido] = useState<ResultadoCheckout | null>(null);
   const sucursales = useSucursales(correo.provincia, metodo === "correo" && correo.tipo === "sucursal", versionSucursales);
 
   // Con el Correo se cotiza solo con la elección completa, y sin zona: son envíos distintos.
@@ -113,6 +124,7 @@ export function Checkout() {
   const faltaZona = metodo === "envio" && zonaId === null;
   const faltaCorreo = metodo === "correo" && envioCorreo === undefined;
   const sucursalInvalida = errorEnvio?.motivo === "SUCURSAL_INVALIDA";
+  const falloSucursal = fallo !== null && esSucursalInvalida(fallo.codigo, fallo.details);
 
   // La sucursal que la API rechazó ya no vale: se quita y se vuelve a pedir la lista.
   if (sucursalInvalida && correo.sucursal !== "") {
@@ -120,8 +132,26 @@ export function Checkout() {
     setVersionSucursales(versionSucursales + 1);
     setSucursalRechazada(true);
   }
+
+  // Lo mismo si falla el pedido. Es una sola vez por respuesta: el aviso queda en pantalla
+  // y no debe borrar la sucursal que la clienta elija después.
+  if (falloSucursal && falloAtendido !== fallo) {
+    setFalloAtendido(fallo);
+    setCorreo({ ...correo, sucursal: "" });
+    setVersionSucursales(versionSucursales + 1);
+    setSucursalRechazada(true);
+  }
   const sinMedios = cotizacion !== null && ofrecidos.length === 0;
-  const puedePagar = confirmado && !faltaZona && !faltaCorreo && !enviando && medioPago !== null && !sinMedios;
+  const puedePagar = puedePagarCheckout({
+    confirmado,
+    faltaZona,
+    faltaCorreo,
+    errorEnvio: errorEnvio !== null,
+    enviando,
+    medioPago,
+    sinMedios,
+  });
+  const verTotal = mostrarTotal(metodo, faltaCorreo, errorEnvio !== null);
   const esTransferencia = medioPago === "transferencia";
   const campo = (nombre: string) => errorDeCampo(fallo?.details, nombre);
 
@@ -149,7 +179,7 @@ export function Checkout() {
 
         {fallo && (
           <p role="alert" className="mt-6 rounded-2xl border border-borde bg-crema-calida p-4 text-error md:p-5">
-            {obtenerMensajeError(fallo.codigo, "checkout")}
+            {mensajeFalloCheckout(fallo.codigo, fallo.details)}
           </p>
         )}
 
@@ -382,7 +412,7 @@ export function Checkout() {
                       valor={medio}
                       titulo="Mercado Pago"
                       detalle="Tarjeta, débito o dinero en cuenta. Al confirmar te llevamos ahí, y guardamos tus productos durante una hora para que completes el pago."
-                      total={total}
+                      total={verTotal ? total : null}
                       elegido={medioPago === medio}
                       onElegir={() => setMedioElegido(medio)}
                     />
@@ -392,7 +422,7 @@ export function Checkout() {
                       valor={medio}
                       titulo="Transferencia bancaria"
                       detalle="Al confirmar te mostramos los datos de la cuenta y hasta cuándo guardamos tus productos. Después de transferir, nos avisás desde tu pedido."
-                      total={total}
+                      total={verTotal ? total : null}
                       elegido={medioPago === medio}
                       onElegir={() => setMedioElegido(medio)}
                     />
@@ -468,10 +498,18 @@ export function Checkout() {
                     <div className="flex items-baseline justify-between gap-4 border-t border-borde pt-3">
                       <dt className="font-medium text-tinta">Total</dt>
                       <dd>
-                        <Precio
-                          valor={cotizacion.totales.total}
-                          className={confirmado && !faltaZona && !faltaCorreo ? "text-3xl" : "text-3xl opacity-50"}
-                        />
+                        {verTotal ? (
+                          <Precio
+                            valor={cotizacion.totales.total}
+                            className={confirmado && !faltaZona ? "text-3xl" : "text-3xl opacity-50"}
+                          />
+                        ) : (
+                          <span className="text-right text-sm text-texto-suave">
+                            {faltaCorreo
+                              ? "Completá los datos del envío para ver el total"
+                              : mensajeEnvioNoDisponible(errorEnvio?.motivo)}
+                          </span>
+                        )}
                       </dd>
                     </div>
                   </dl>
@@ -494,9 +532,7 @@ export function Checkout() {
               {faltaZona && (
                 <p className="text-sm text-texto-suave">Elegí tu zona de envío para ver el total.</p>
               )}
-              {faltaCorreo && (
-                <p className="text-sm text-texto-suave">Completá los datos del envío para ver el total.</p>
-              )}
+
               <Link
                 to="/carrito"
                 className="text-center text-sm font-bold text-dorado-texto underline decoration-dorado-hondo decoration-2 underline-offset-4 hover:text-tinta"

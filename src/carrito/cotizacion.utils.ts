@@ -56,6 +56,22 @@ export const claveCotizacion = (opciones: OpcionesCotizacion = {}): string => {
 };
 
 /**
+ * @description Dice si la cotización guardada vale para lo elegido ahora: se
+ * cotizó con la misma clave y el Correo no respondió ENVIO_NO_DISPONIBLE para
+ * ella. Con ese error la cotización anterior, aunque tenga la misma clave, ya
+ * no vale: el envío no se puede cotizar y el total que quedó es viejo.
+ * @param claveCotizada Clave con la que se guardó la última cotización buena, o null.
+ * @param clave Clave de lo elegido ahora.
+ * @param claveConErrorEnvio Clave para la que el Correo respondió ENVIO_NO_DISPONIBLE, o null.
+ * @returns true si la cotización guardada vale.
+ */
+export const cotizacionAlDia = (
+  claveCotizada: string | null,
+  clave: string,
+  claveConErrorEnvio: string | null,
+): boolean => claveCotizada === clave && claveConErrorEnvio !== clave;
+
+/**
  * @description Decide si lo que la clienta ve está confirmado por la API: el
  * carrito es exactamente lo que devolvió la última cotización (mismas
  * variantes y mismas cantidades) y no hay una cotización en curso. Mientras no
