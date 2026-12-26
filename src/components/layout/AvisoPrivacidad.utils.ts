@@ -1,6 +1,6 @@
 import type { ValorPrivacidad } from "@/privacidad/usePrivacidad";
 
-/** Variable CSS con el alto de la barra del aviso. Vale 0px cuando no está (ver index.css). */
+/** Variable CSS con el alto de la barra del aviso. Vale 0px cuando la barra no está (ver index.css). */
 export const VARIABLE_ALTO_AVISO = "--alto-aviso-privacidad";
 
 /** Atributo que marca la barra del aviso, para pruebas y reglas de CSS. */
@@ -12,14 +12,19 @@ export const ATRIBUTO_AVISO_PRIVACIDAD = "data-aviso-privacidad";
  */
 export const CLASE_RESERVA_AVISO = `pb-[var(${VARIABLE_ALTO_AVISO})]`;
 
+/** Alto que se reserva si la medición da 0 o no sirve: sobra espacio antes que tapar el botón de pagar. */
+export const ALTO_AVISO_DE_RESPALDO = "10rem";
+
 /**
  * @description Convierte el alto medido de la barra en el valor de la variable CSS.
- * Redondea hacia arriba para no dejar una franja de un píxel tapada.
- * @param alto Alto en píxeles. Un valor inválido o negativo se toma como 0.
- * @returns El valor, por ejemplo «96px».
+ * Redondea hacia arriba para no dejar una franja de un píxel tapada. Si la barra
+ * está montada pero el alto medido es 0, negativo o inválido, devuelve un valor
+ * conservador: que sobre espacio es mejor que tapar el botón de pagar.
+ * @param alto Alto en píxeles de la barra montada.
+ * @returns El valor, por ejemplo «96px», o el de respaldo si la medición no sirve.
  */
 export const valorAltoAviso = (alto: number): string =>
-  `${Number.isFinite(alto) && alto > 0 ? Math.ceil(alto) : 0}px`;
+  Number.isFinite(alto) && alto > 0 ? `${Math.ceil(alto)}px` : ALTO_AVISO_DE_RESPALDO;
 
 /** Clases de Rechazar y Aceptar: las mismas para los dos, sin ninguno destacado. */
 export const CLASE_OPCION_PRIVACIDAD = "min-w-28 flex-1 md:flex-none";

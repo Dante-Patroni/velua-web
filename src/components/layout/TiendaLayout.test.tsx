@@ -70,11 +70,20 @@ describe("el aviso de privacidad como barra fija", () => {
     expect(CLASE_RESERVA_AVISO).not.toMatch(/max-md|md:/);
   });
 
-  it("el aviso va después del pie, así el último contenido queda por encima de la barra", async () => {
+  it("el aviso va primero en el HTML: con Tab se llega a sus botones antes que al menú", async () => {
     const html = await renderizar();
+    const aviso = html.indexOf(`${ATRIBUTO_AVISO_PRIVACIDAD}=""`);
 
-    expect(html).toContain(`${ATRIBUTO_AVISO_PRIVACIDAD}=""`);
-    expect(html.indexOf("Aviso de privacidad")).toBeGreaterThan(html.indexOf("<footer"));
+    expect(aviso).toBeGreaterThan(-1);
+    expect(html.indexOf(">No, gracias<")).toBeGreaterThan(aviso);
+    expect(html.indexOf(">Sí, acepto<")).toBeGreaterThan(html.indexOf(">No, gracias<"));
+    // Antes que cualquier enlace, botón o campo del encabezado, el menú y el pie.
+    const primerFocoDeLaTienda = html.indexOf("<header");
+
+    expect(primerFocoDeLaTienda).toBeGreaterThan(-1);
+    expect(html.indexOf(">Sí, acepto<")).toBeLessThan(primerFocoDeLaTienda);
+    expect(html.indexOf(">Sí, acepto<")).toBeLessThan(html.indexOf("<footer"));
+    expect(html.indexOf(">Sí, acepto<")).toBeLessThan(html.indexOf("<main"));
   });
 
   it("con la barra de un set, la reserva suma el alto del aviso", () => {
