@@ -73,12 +73,15 @@ describe("consentimientoVigente y leerEleccionVigente", () => {
     expect(consentimientoVigente(crearAlmacen())).toBe(false);
     expect(consentimientoVigente(con({ marketing: false, version: VERSION_PRIVACIDAD }))).toBe(false);
     expect(consentimientoVigente(con({ marketing: true, version: "0" }))).toBe(false);
+    // La versión 1 tenía otro texto: una aceptación de entonces ya no cuenta.
+    expect(consentimientoVigente(con({ marketing: true, version: "1" }))).toBe(false);
     expect(consentimientoVigente(crearAlmacen({ [CLAVE_CONSENTIMIENTO]: "{roto" }))).toBe(false);
     expect(consentimientoVigente(null)).toBe(false);
   });
 
   it("una versión vieja cuenta como sin elección (el aviso vuelve)", () => {
     expect(leerEleccionVigente(con({ marketing: false, version: "0" }))).toBeNull();
+    expect(leerEleccionVigente(con({ marketing: true, version: "1" }))).toBeNull();
     expect(leerEleccionVigente(con({ marketing: false, version: VERSION_PRIVACIDAD }))).toEqual({
       marketing: false,
       version: VERSION_PRIVACIDAD,
@@ -87,18 +90,18 @@ describe("consentimientoVigente y leerEleccionVigente", () => {
 });
 
 describe("guardarConsentimiento", () => {
-  it("escribe exactamente { marketing, version: '1' } en la clave versionada", () => {
+  it("escribe exactamente { marketing, version: '2' } en la clave versionada", () => {
     const almacen = crearAlmacen();
 
     guardarConsentimiento(true, almacen);
 
     expect(CLAVE_CONSENTIMIENTO).toBe("velua.consentimiento.v1");
-    expect(VERSION_PRIVACIDAD).toBe("1");
-    expect(JSON.parse(almacen.datos.get(CLAVE_CONSENTIMIENTO)!)).toEqual({ marketing: true, version: "1" });
+    expect(VERSION_PRIVACIDAD).toBe("2");
+    expect(JSON.parse(almacen.datos.get(CLAVE_CONSENTIMIENTO)!)).toEqual({ marketing: true, version: "2" });
 
     guardarConsentimiento(false, almacen);
 
-    expect(JSON.parse(almacen.datos.get(CLAVE_CONSENTIMIENTO)!)).toEqual({ marketing: false, version: "1" });
+    expect(JSON.parse(almacen.datos.get(CLAVE_CONSENTIMIENTO)!)).toEqual({ marketing: false, version: "2" });
   });
 
   it("no lanza si el almacén falla o no existe", () => {

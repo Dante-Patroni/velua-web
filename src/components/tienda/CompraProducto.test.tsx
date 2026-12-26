@@ -133,7 +133,7 @@ describe("CompraProducto con un set de muchas opciones", () => {
 
     expect(html.match(/Agregar al carrito/g)).toHaveLength(1);
     expect(html).toContain("max-md:fixed");
-    expect(html).toContain("max-md:bottom-0");
+    expect(html).toContain("max-md:bottom-[var(--alto-aviso-privacidad)]");
     expect(html).toContain("env(safe-area-inset-bottom)");
   });
 

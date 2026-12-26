@@ -52,7 +52,7 @@ describe("leerPedido", () => {
       medioPago: "mercadopago",
       totalEsperado: "17000.00",
       consentimientoMeta: false,
-      versionPrivacidad: "1",
+      versionPrivacidad: "2",
     });
   });
 
@@ -222,20 +222,21 @@ describe("elección de privacidad en el pedido", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("manda true solo con una aceptación de la versión vigente", () => {
-    guardado(JSON.stringify({ marketing: true, version: "1" }));
+    guardado(JSON.stringify({ marketing: true, version: "2" }));
 
     const pedido = leerPedido(formulario(retiro));
 
     expect(pedido?.consentimientoMeta).toBe(true);
-    expect(pedido?.versionPrivacidad).toBe("1");
+    expect(pedido?.versionPrivacidad).toBe("2");
   });
 
   it.each([
     ["sin elección", null],
-    ["con rechazo", JSON.stringify({ marketing: false, version: "1" })],
+    ["con rechazo", JSON.stringify({ marketing: false, version: "2" })],
+    ["con una aceptación de la versión 1 (el texto cambió)", JSON.stringify({ marketing: true, version: "1" })],
     ["con una versión vieja", JSON.stringify({ marketing: true, version: "0" })],
-    ["con marketing como texto", JSON.stringify({ marketing: "true", version: "1" })],
-    ["con claves de más", JSON.stringify({ marketing: true, version: "1", extra: 1 })],
+    ["con marketing como texto", JSON.stringify({ marketing: "true", version: "2" })],
+    ["con claves de más", JSON.stringify({ marketing: true, version: "2", extra: 1 })],
     ["con JSON roto", "{no es json"],
   ])("manda false %s, siempre booleano y con la versión vigente", (_caso, valor) => {
     guardado(valor);
@@ -244,7 +245,7 @@ describe("elección de privacidad en el pedido", () => {
       const pedido = leerPedido(formulario(campos));
 
       expect(pedido?.consentimientoMeta).toBe(false);
-      expect(pedido?.versionPrivacidad).toBe("1");
+      expect(pedido?.versionPrivacidad).toBe("2");
     }
   });
 
@@ -265,7 +266,7 @@ describe("elección de privacidad en el pedido", () => {
     guardado(null);
     expect(leerPedido(formulario(retiro))?.consentimientoMeta).toBe(false);
 
-    guardado(JSON.stringify({ marketing: true, version: "1" }));
+    guardado(JSON.stringify({ marketing: true, version: "2" }));
     expect(leerPedido(formulario(retiro))?.consentimientoMeta).toBe(true);
   });
 });

@@ -47,6 +47,13 @@
  */
 :root {
   --alto-barra-set: 6.75rem;
+  /* Alto de la barra del aviso de privacidad. La publica el aviso mientras está a la vista. */
+  --alto-aviso-privacidad: 0px;
+}
+
+/* Lo que recibe el foco no queda debajo de la barra del aviso de privacidad. */
+html {
+  scroll-padding-bottom: var(--alto-aviso-privacidad);
 }
 
 /*
@@ -58,7 +65,9 @@
  */
 @media (width < 48rem) {
   html:has([data-barra-set]) {
-    scroll-padding-bottom: calc(var(--alto-barra-set) + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(
+      var(--alto-barra-set) + env(safe-area-inset-bottom) + var(--alto-aviso-privacidad)
+    );
   }
 }
 

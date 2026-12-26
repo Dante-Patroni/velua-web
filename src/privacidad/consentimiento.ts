@@ -2,7 +2,7 @@
 export const CLAVE_CONSENTIMIENTO = "velua.consentimiento.v1";
 
 /** Versión de los textos de privacidad. Si cambia el texto, cambia esta constante. */
-export const VERSION_PRIVACIDAD = "1";
+export const VERSION_PRIVACIDAD = "2";
 
 /** Lo que se guarda: la elección y la versión del texto que se vio. Nada más. */
 export type Consentimiento = { marketing: boolean; version: string };
