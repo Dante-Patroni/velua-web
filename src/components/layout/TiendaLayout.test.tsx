@@ -5,6 +5,7 @@ import { createStaticHandler, createStaticRouter, StaticRouterProvider } from "r
 import { describe, expect, it } from "vitest";
 
 import { TiendaLayout } from "./TiendaLayout";
+import { ATRIBUTO_AVISO_PRIVACIDAD, CLASE_RESERVA_AVISO, VARIABLE_ALTO_AVISO } from "./AvisoPrivacidad.utils";
 import { ATRIBUTO_BARRA_SET, CLASE_RESERVA_BARRA_SET } from "./TiendaLayout.utils";
 
 const renderizar = async () => {
@@ -50,10 +51,44 @@ describe("reserva de lugar para la barra fija de un set", () => {
   it("con la barra, lo que recibe el foco no queda debajo de ella (scroll-padding), solo en el teléfono", () => {
     const indexCss = readFileSync(new URL("../../index.css", import.meta.url), "utf-8");
     const regla =
-      /@media \(width < 48rem\) \{\s*html:has\(\[data-barra-set\]\) \{\s*scroll-padding-bottom:\s*calc\(var\(--alto-barra-set\) \+ env\(safe-area-inset-bottom\)\);\s*\}\s*\}/;
+      /@media \(width < 48rem\) \{\s*html:has\(\[data-barra-set\]\) \{\s*scroll-padding-bottom:\s*calc\(\s*var\(--alto-barra-set\) \+ env\(safe-area-inset-bottom\) \+ var\(--alto-aviso-privacidad\)\s*\);\s*\}\s*\}/;
 
     expect(indexCss).toMatch(regla);
     // El mismo atributo que marca la barra: si cambia, la regla dejaría de aplicarse.
     expect(ATRIBUTO_BARRA_SET).toBe("data-barra-set");
+  });
+});
+
+describe("el aviso de privacidad como barra fija", () => {
+  const indexCss = () => readFileSync(new URL("../../index.css", import.meta.url), "utf-8");
+
+  it("el layout reserva abajo el alto del aviso, en todas las pantallas", async () => {
+    const html = await renderizar();
+
+    expect(html).toContain(CLASE_RESERVA_AVISO);
+    expect(CLASE_RESERVA_AVISO).toBe(`pb-[var(${VARIABLE_ALTO_AVISO})]`);
+    expect(CLASE_RESERVA_AVISO).not.toMatch(/max-md|md:/);
+  });
+
+  it("el aviso va después del pie, así el último contenido queda por encima de la barra", async () => {
+    const html = await renderizar();
+
+    expect(html).toContain(`${ATRIBUTO_AVISO_PRIVACIDAD}=""`);
+    expect(html.indexOf("Aviso de privacidad")).toBeGreaterThan(html.indexOf("<footer"));
+  });
+
+  it("con la barra de un set, la reserva suma el alto del aviso", () => {
+    expect(CLASE_RESERVA_BARRA_SET).toContain(`var(${VARIABLE_ALTO_AVISO})`);
+  });
+
+  it("la barra del set se apoya encima del aviso y no debajo", () => {
+    const fuente = readFileSync(new URL("../tienda/CompraProducto.tsx", import.meta.url), "utf-8");
+
+    expect(fuente).toContain(`max-md:bottom-[var(${VARIABLE_ALTO_AVISO})]`);
+  });
+
+  it("el alto del aviso vale 0px por defecto y el foco no queda debajo de la barra", () => {
+    expect(indexCss()).toMatch(/--alto-aviso-privacidad:\s*0px/);
+    expect(indexCss()).toMatch(/html\s*\{\s*scroll-padding-bottom:\s*var\(--alto-aviso-privacidad\);\s*\}/);
   });
 });

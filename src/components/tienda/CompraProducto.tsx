@@ -29,11 +29,11 @@ import {
 } from "./TarjetaProducto.utils";
 
 /**
- * La barra fija de un set en el teléfono. `env()` suma la zona segura. Su alto mínimo es el
+ * La barra fija de un set en el teléfono. Si el aviso de privacidad está a la vista, se apoya encima de él. `env()` suma la zona segura. Su alto mínimo es el
  * mismo `--alto-barra-set` que el layout reserva abajo para que el pie no quede tapado.
  */
 const claseBarraSet =
-  "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:flex max-md:flex-col max-md:gap-2 max-md:border-t max-md:border-borde max-md:bg-crema-clara max-md:px-4 max-md:pt-3 max-md:min-h-[calc(var(--alto-barra-set)_+_env(safe-area-inset-bottom))] max-md:pb-[calc(0.75rem_+_env(safe-area-inset-bottom))]";
+  "max-md:fixed max-md:inset-x-0 max-md:bottom-[var(--alto-aviso-privacidad)] max-md:z-30 max-md:flex max-md:flex-col max-md:gap-2 max-md:border-t max-md:border-borde max-md:bg-crema-clara max-md:px-4 max-md:pt-3 max-md:min-h-[calc(var(--alto-barra-set)_+_env(safe-area-inset-bottom))] max-md:pb-[calc(0.75rem_+_env(safe-area-inset-bottom))]";
 
 const claseEnlaceAccion =
   "text-sm font-bold text-dorado-texto underline decoration-dorado-hondo decoration-2 underline-offset-4 hover:text-tinta";

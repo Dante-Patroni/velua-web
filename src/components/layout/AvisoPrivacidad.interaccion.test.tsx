@@ -25,6 +25,11 @@ const botonesDelAviso = (): Record<string, () => void> => {
       if (typeof onClick === "function" && typeof children === "string") botones[children] = onClick;
 
       recorrer(children);
+
+      // AvisoPrivacidad devuelve la barra como componente: se la despliega para llegar a sus botones.
+      if (typeof hijo.type === "function" && hijo.type.name === "BarraPrivacidad") {
+        recorrer((hijo.type as (props: unknown) => ReactNode)(hijo.props));
+      }
     });
   };
 
@@ -59,26 +64,26 @@ describe("AvisoPrivacidad: lo que guarda cada botón", () => {
   it("tiene los dos botones", () => {
     almacenFalso();
 
-    expect(Object.keys(botonesDelAviso()).sort()).toEqual(["Aceptar", "Rechazar"]);
+    expect(Object.keys(botonesDelAviso()).sort()).toEqual(["No, gracias", "Sí, acepto"]);
   });
 
-  it("Rechazar guarda { marketing: false, version: '1' }", () => {
+  it("«No, gracias» guarda { marketing: false, version: '2' }", () => {
     almacenFalso();
 
-    botonesDelAviso()["Rechazar"]();
+    botonesDelAviso()["No, gracias"]();
 
     expect(setItem).toHaveBeenCalledTimes(1);
     expect(setItem.mock.calls[0][0]).toBe("velua.consentimiento.v1");
-    expect(JSON.parse(setItem.mock.calls[0][1])).toEqual({ marketing: false, version: "1" });
+    expect(JSON.parse(setItem.mock.calls[0][1])).toEqual({ marketing: false, version: "2" });
   });
 
-  it("Aceptar guarda { marketing: true, version: '1' }", () => {
+  it("«Sí, acepto» guarda { marketing: true, version: '2' }", () => {
     almacenFalso();
 
-    botonesDelAviso()["Aceptar"]();
+    botonesDelAviso()["Sí, acepto"]();
 
     expect(setItem).toHaveBeenCalledTimes(1);
     expect(setItem.mock.calls[0][0]).toBe("velua.consentimiento.v1");
-    expect(JSON.parse(setItem.mock.calls[0][1])).toEqual({ marketing: true, version: "1" });
+    expect(JSON.parse(setItem.mock.calls[0][1])).toEqual({ marketing: true, version: "2" });
   });
 });
