@@ -271,6 +271,38 @@ describe("claveCotizacion", () => {
   });
 });
 
+describe("claveCotizacion con envío por Correo", () => {
+  const domicilio = { tipo: "domicilio", provincia: "X", cp: "5000" } as const;
+
+  it("distingue el Correo de no tenerlo, y un destino de otro", () => {
+    const base = claveCotizacion({ medioPago: "mercadopago" });
+
+    expect(claveCotizacion({ medioPago: "mercadopago", correo: domicilio })).not.toBe(base);
+    expect(claveCotizacion({ correo: { ...domicilio, cp: "5800" } })).not.toBe(claveCotizacion({ correo: domicilio }));
+    expect(claveCotizacion({ correo: { tipo: "sucursal", provincia: "X", sucursal: "X0123" } })).not.toBe(
+      claveCotizacion({ correo: { tipo: "sucursal", provincia: "X", sucursal: "X0456" } }),
+    );
+  });
+
+  it("no depende del orden de las claves", () => {
+    expect(claveCotizacion({ correo: { cp: "5000", provincia: "X", tipo: "domicilio" } })).toBe(
+      claveCotizacion({ correo: domicilio }),
+    );
+  });
+});
+
+describe("resolverCotizacion con el Correo", () => {
+  it("devuelve el motivo de ENVIO_NO_DISPONIBLE, no su texto", async () => {
+    const resultado = await resolverCotizacion(
+      [{ varianteId: 1, cantidad: 1 }],
+      () => Promise.reject(new ErrorApi("ENVIO_NO_DISPONIBLE", 503, { motivo: "DESHABILITADO" })),
+      new AbortController().signal,
+    );
+
+    expect(resultado).toEqual({ tipo: "error", codigo: "ENVIO_NO_DISPONIBLE", motivo: "DESHABILITADO" });
+  });
+});
+
 describe("sets en la cotización", () => {
   const elecciones = [{ parteId: 7, componentes: [12, 15] }];
   const lineaSet = { ...linea(40, 1), elecciones };

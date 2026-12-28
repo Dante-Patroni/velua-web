@@ -1,3 +1,4 @@
+import { mensajeEnvioNoDisponible, obtenerMensajeError } from "@/lib/mappings";
 import type { Cotizacion, PedidoEntrada } from "@/types";
 
 /** Medio de pago de un pedido, tal como lo define el contrato. */
@@ -85,3 +86,73 @@ export const errorDeCampo = (
 
   return clave ? details[clave] : undefined;
 };
+
+/** Lo que decide si se puede pagar. Todo viene ya calculado de la pantalla. */
+export type CondicionesPago = {
+  /** El carrito es exactamente lo cotizado, no hay cotización en curso y la cotización está al día. */
+  confirmado: boolean;
+  /** Envío a domicilio sin zona elegida. */
+  faltaZona: boolean;
+  /** Envío por Correo sin la elección completa. */
+  faltaCorreo: boolean;
+  /** El Correo respondió ENVIO_NO_DISPONIBLE para lo elegido ahora. */
+  errorEnvio: boolean;
+  enviando: boolean;
+  medioPago: MedioPago | null;
+  /** La API no ofrece ningún medio de pago. */
+  sinMedios: boolean;
+};
+
+/**
+ * @description Decide si el botón de pagar está habilitado. Con el envío por
+ * Correo en error o incompleto no se puede pagar, aunque haya una cotización
+ * anterior con el mismo destino: la pantalla diría que el envío no está
+ * disponible con el botón activo.
+ * @param condiciones El estado de la pantalla.
+ * @returns true si se puede pagar.
+ */
+export const puedePagarCheckout = ({
+  confirmado,
+  faltaZona,
+  faltaCorreo,
+  errorEnvio,
+  enviando,
+  medioPago,
+  sinMedios,
+}: CondicionesPago): boolean =>
+  confirmado && !faltaZona && !faltaCorreo && !errorEnvio && !enviando && medioPago !== null && !sinMedios;
+
+/**
+ * @description Decide si se muestra algún número de total (el del resumen y el
+ * de cada medio de pago). Con el envío por Correo incompleto o en error no: un
+ * total sin envío en pantalla se toma como precio.
+ * @param metodo Cómo se entrega.
+ * @param faltaCorreo Falta elegir algo del envío por Correo.
+ * @param errorEnvio El Correo no pudo cotizar.
+ * @returns false si no hay que mostrar total.
+ */
+export const mostrarTotal = (metodo: string, faltaCorreo: boolean, errorEnvio: boolean): boolean =>
+  !(metodo === "correo" && (faltaCorreo || errorEnvio));
+
+/**
+ * @description Mensaje del aviso cuando falla la creación del pedido. Un
+ * ENVIO_NO_DISPONIBLE se explica por su motivo (peso, sucursal, Correo caído);
+ * el resto, por código y contexto. Nunca el texto ni el motivo crudos de la API.
+ * @param codigo Código de error de la API.
+ * @param details Errores de la API, si los hubo.
+ * @returns El texto para mostrar.
+ */
+export const mensajeFalloCheckout = (codigo: string, details?: Record<string, string>): string =>
+  codigo === "ENVIO_NO_DISPONIBLE"
+    ? mensajeEnvioNoDisponible(details?.motivo)
+    : obtenerMensajeError(codigo, "checkout");
+
+/**
+ * @description Indica si el pedido falló porque la sucursal elegida ya no está
+ * disponible: hay que quitarla y volver a pedir la lista.
+ * @param codigo Código de error de la API.
+ * @param details Errores de la API, si los hubo.
+ * @returns true si es SUCURSAL_INVALIDA.
+ */
+export const esSucursalInvalida = (codigo: string, details?: Record<string, string>): boolean =>
+  codigo === "ENVIO_NO_DISPONIBLE" && details?.motivo === "SUCURSAL_INVALIDA";

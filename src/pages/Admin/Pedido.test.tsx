@@ -36,6 +36,7 @@ const detalle = (cambios: Partial<PedidoAdminDetalle> = {}): PedidoAdminDetalle 
   entrega: {
     metodo: "envio",
     zona: "Provincia de Córdoba",
+    correo: null,
     direccion: {
       calle: "San Martín",
       numero: "123",
@@ -125,7 +126,7 @@ describe("DetallePedido", () => {
       <DetallePedido
         pedido={detalle({
           metodoEntrega: "retiro",
-          entrega: { metodo: "retiro", zona: null, direccion: null, seguimiento: null },
+          entrega: { metodo: "retiro", zona: null, correo: null, direccion: null, seguimiento: null },
           pago: { pagoId: null, metodo: null, comprobanteInformadoEn: null, tieneLinkMercadoPago: false },
           items: [{ ...base.items[0], sku: null }],
           eventos: [],

@@ -23,6 +23,35 @@ describe("cotizarCarrito", () => {
     });
   });
 
+  it("con envío por Correo manda `correo` sin zonaEnvioId, a domicilio y a sucursal", async () => {
+    vi.mocked(apiFetch).mockResolvedValue({});
+    const items = [{ varianteId: 16, cantidad: 1 }];
+
+    await cotizarCarrito(items, undefined, {
+      zonaEnvioId: 2,
+      correo: { tipo: "domicilio", provincia: "X", cp: "5000" },
+      medioPago: "mercadopago",
+    });
+    await cotizarCarrito(items, undefined, {
+      correo: { tipo: "sucursal", provincia: "B", sucursal: "B0123" },
+      medioPago: "transferencia",
+    });
+
+    const cuerpos = vi.mocked(apiFetch).mock.calls.map(([, opciones]) => JSON.parse(opciones!.body as string));
+
+    expect(cuerpos[0]).toEqual({
+      items,
+      correo: { tipo: "domicilio", provincia: "X", cp: "5000" },
+      medioPago: "mercadopago",
+    });
+    expect(cuerpos[0]).not.toHaveProperty("zonaEnvioId");
+    expect(cuerpos[1]).toEqual({
+      items,
+      correo: { tipo: "sucursal", provincia: "B", sucursal: "B0123" },
+      medioPago: "transferencia",
+    });
+  });
+
   it("con zona y medio de pago los manda junto con el carrito, para el checkout", async () => {
     vi.mocked(apiFetch).mockResolvedValue({});
 

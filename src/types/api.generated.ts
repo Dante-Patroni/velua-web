@@ -141,7 +141,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description PROCESADOR_NO_CONFIGURADO: se eligió Mercado Pago y no está configurado. MEDIO_PAGO_NO_DISPONIBLE: se eligió transferencia y no hay datos bancarios válidos, o ya hay en la tienda el máximo de pedidos por transferencia sin pagar (TRANSFERENCIA_PENDIENTES_MAX, 3 por defecto; no dice cuántos). En los dos casos no se crea el pedido ni se aparta stock; el frontend ofrece el otro medio. */
+                /** @description PROCESADOR_NO_CONFIGURADO: se eligió Mercado Pago y no está configurado. MEDIO_PAGO_NO_DISPONIBLE: se eligió transferencia y no hay datos bancarios válidos, o ya hay en la tienda el máximo de pedidos por transferencia sin pagar (TRANSFERENCIA_PENDIENTES_MAX, 3 por defecto; no dice cuántos). ENVIO_NO_DISPONIBLE: con envío por Correo, si está apagado o el Correo no cotiza (`details.motivo`; el frontend ofrece retiro). Si el motivo es del pedido (sin peso, no entra, sucursal inválida), 422. En todos los casos no se crea el pedido ni se aparta stock; con un medio de pago, el frontend ofrece el otro. */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -346,6 +346,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/envios/sucursales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sucursales del Correo donde se puede retirar
+         * @description Para el envío por Correo a sucursal. Solo sucursales activas que entregan paquetes, de la provincia pedida (código de una letra del Correo, sin I, O ni Ñ). La lista se guarda 24 horas. Comparte el límite de 20 cada 5 minutos por IP con la cotización por Correo.
+         *
+         *     Con el envío por Correo apagado en la tienda, o si el Correo no responde, 503 ENVIO_NO_DISPONIBLE con `details.motivo`.
+         */
+        get: {
+            parameters: {
+                query: {
+                    provincia: "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "J" | "K" | "L" | "M" | "N" | "P" | "Q" | "R" | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Sucursales */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            datos: components["schemas"]["SucursalCorreo"][];
+                        };
+                    };
+                };
+                /** @description DATOS_INVALIDOS si la provincia no es una de las 24 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Demasiadas peticiones */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description ENVIO_NO_DISPONIBLE, con `details.motivo` */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": "ENVIO_NO_DISPONIBLE",
+                         *       "details": {
+                         *         "motivo": "DESHABILITADO"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cotizar": {
         parameters: {
             query?: never;
@@ -401,7 +481,16 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Demasiadas peticiones */
+                /** @description ENVIO_NO_DISPONIBLE por algo del pedido: `details.motivo` PESO_INVALIDO, NO_ENTRA, EXCEDE_LIMITES o SUCURSAL_INVALIDA. */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Demasiadas peticiones. Con `correo`, además, 20 cada 5 minutos por IP (compartido con POST /pedidos con envío por Correo y con las sucursales). */
                 429: {
                     headers: {
                         [name: string]: unknown;
@@ -410,6 +499,23 @@ export interface paths {
                         /**
                          * @example {
                          *       "error": "LIMITE_SUPERADO"
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description ENVIO_NO_DISPONIBLE: con `correo`, si el envío por Correo está apagado en la tienda o el Correo no cotiza (DESHABILITADO, CORREO_NO_DISPONIBLE, SIN_TARIFA). Nunca se cobra un precio supuesto: la tienda ofrece retiro. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "error": "ENVIO_NO_DISPONIBLE",
+                         *       "details": {
+                         *         "motivo": "CORREO_NO_DISPONIBLE"
+                         *       }
                          *     }
                          */
                         "application/json": components["schemas"]["Error"];
@@ -2499,7 +2605,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             disponible: boolean;
-                            /** @description Con disponible false: DESHABILITADO, PESO_INVALIDO, NO_ENTRA, EXCEDE_LIMITES, SIN_TARIFA, CREDENCIAL_RECHAZADA, TIMEOUT, RED, RESPUESTA_INVALIDA, ERROR_CORREO o HTTP_ y el código. */
+                            /** @description Con disponible false: DESHABILITADO, PESO_INVALIDO, NO_ENTRA, EXCEDE_LIMITES, SIN_TARIFA, CREDENCIAL_RECHAZADA, TIMEOUT, RED, RESPUESTA_INVALIDA, ERROR_CORREO, HTTP_ y el código, o TOPE_LLENO (se usó todo el tope de llamadas al Correo del minuto). */
                             motivo: string | null;
                             paquete: {
                                 /** @example grande */
@@ -3599,6 +3705,31 @@ export interface components {
             /** @example 2 a 4 días hábiles */
             demora?: string | null;
         };
+        /** @description Envío por Correo (diseno-e1-tienda-correo.md). Claves exactas: a domicilio, tipo, provincia y cp; a sucursal, tipo, provincia y sucursal. Nunca un costo: el precio lo pide el servidor al Correo. Si no se puede cotizar, ENVIO_NO_DISPONIBLE con details.motivo: 503 si es del Correo o de la configuración (DESHABILITADO, CORREO_NO_DISPONIBLE, SIN_TARIFA); 422 si es del pedido (PESO_INVALIDO, NO_ENTRA, EXCEDE_LIMITES, SUCURSAL_INVALIDA). */
+        EnvioCorreoEntrada: {
+            /** @enum {string} */
+            tipo: "domicilio" | "sucursal";
+            /**
+             * @description Código de provincia del Correo (A Salta … Z Santa Cruz).
+             * @enum {string}
+             */
+            provincia: "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "J" | "K" | "L" | "M" | "N" | "P" | "Q" | "R" | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z";
+            /**
+             * @description Solo a domicilio.
+             * @example 5000
+             */
+            cp?: string;
+            /** @description Solo a sucursal: un código de GET /envios/sucursales. */
+            sucursal?: string;
+        };
+        SucursalCorreo: {
+            /** @example X0123 */
+            codigo: string;
+            nombre: string;
+            calle: string;
+            numero: string | null;
+            localidad: string;
+        };
         CotizacionEntrada: {
             /** @description El carrito. Solo que y cuanto: los precios los pone el servidor. */
             items: {
@@ -3609,6 +3740,7 @@ export interface components {
             }[];
             /** @description Sin zona, se cotiza como retiro en persona y el envio es cero. */
             zonaEnvioId?: number | null;
+            correo?: components["schemas"]["EnvioCorreoEntrada"];
             /**
              * @description El descuento por transferencia se aplica solo con ese medio.
              * @enum {string|null}
@@ -3698,9 +3830,27 @@ export interface components {
             total: string;
         };
         DetalleEnvio: {
-            /** @enum {string} */
-            modo: "retiro" | "envio";
+            /**
+             * @description correo: envío por Correo (tipo, provincia, cp o sucursal y demora en días).
+             * @enum {string}
+             */
+            modo: "retiro" | "envio" | "correo";
             zonaId?: number | null;
+            /**
+             * @description Solo con modo correo.
+             * @enum {string}
+             */
+            tipo?: "domicilio" | "sucursal";
+            /** @description Solo con modo correo: la letra del Correo. */
+            provincia?: string;
+            /** @description Solo con modo correo, a domicilio. */
+            cp?: string | null;
+            /** @description Solo con modo correo, a sucursal. */
+            sucursal?: string | null;
+            /** @description Solo con modo correo. */
+            demoraMinDias?: number;
+            /** @description Solo con modo correo. */
+            demoraMaxDias?: number;
             nombre?: string | null;
             demora?: string | null;
             /** @description Si se alcanzo el umbral DESPUES de aplicar los descuentos. */
@@ -3742,11 +3892,12 @@ export interface components {
                 telefono: string;
                 documento?: string | null;
             };
-            /** @description Con envio, zonaEnvioId y la direccion completa son obligatorios. */
+            /** @description Con envio, zonaEnvioId y la direccion completa son obligatorios. Con correo, entrega.correo; a domicilio, la direccion sin provincia ni cp (van en entrega.correo); a sucursal, sin direccion. */
             entrega: {
                 /** @enum {string} */
-                metodo: "envio" | "retiro";
+                metodo: "envio" | "retiro" | "correo";
                 zonaEnvioId?: number | null;
+                correo?: components["schemas"]["EnvioCorreoEntrada"];
                 direccion?: {
                     calle?: string;
                     numero?: string;
@@ -3977,6 +4128,13 @@ export interface components {
                 metodo: "envio" | "retiro" | "en_mano";
                 /** @description Nombre de la zona. Null si es para retirar o en mano. */
                 zona: string | null;
+                /** @description Solo en los envíos por Correo (metodo envio, sin zona). A sucursal, el código para cargarlo en MiCorreo; la dirección trae solo la provincia (letra del Correo) y el CP de la sucursal. */
+                correo: {
+                    /** @enum {string} */
+                    tipo: "domicilio" | "sucursal";
+                    /** @example X0123 */
+                    sucursal: string | null;
+                } | null;
                 /** @description Null si es para retirar o en mano. La base no exige cada campo: mostrar un guion si alguno falta. */
                 direccion: {
                     calle: string | null;

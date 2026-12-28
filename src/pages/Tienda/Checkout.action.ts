@@ -2,6 +2,7 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router-dom";
 
 import { interpretarCarrito } from "@/carrito/carritoStorage";
 import { esEnteroPositivo } from "@/carrito/carrito.utils";
+import { esProvinciaCorreo } from "@/components/tienda/EnvioCorreo.utils";
 import { crearPedido, listarZonasEnvio } from "@/lib/api/pedidos.api";
 import { ErrorApi } from "@/lib/apiFetch";
 import { destinoDePago, type DestinoPago } from "@/lib/pagos";
@@ -44,6 +45,43 @@ const leerMedioPago = (valor: string): MedioPago | null =>
   valor === "mercadopago" || valor === "transferencia" ? valor : null;
 
 /**
+ * @description Arma la entrega por Correo con las claves exactas del contrato.
+ * A domicilio: `correo` con tipo, provincia y cp, y la dirección SIN provincia ni
+ * cp (viajan solo en `correo`). A sucursal: `correo` con tipo, provincia y
+ * sucursal, y sin dirección. Lo que la clienta escribió se manda tal cual: si
+ * el CP o la sucursal no sirven, lo dice la API por campo. Solo se rechaza acá
+ * una provincia que no es una letra del Correo, que el formulario no genera.
+ * @param datos Campos del formulario.
+ * @returns La entrega, o null si el formulario no tiene la forma esperada.
+ */
+const leerEntregaCorreo = (datos: FormData): PedidoEntrada["entrega"] | null => {
+  const tipo = texto(datos, "correoTipo");
+  const provincia = texto(datos, "correoProvincia");
+
+  if (!esProvinciaCorreo(provincia)) return null;
+
+  if (tipo === "sucursal") {
+    return {
+      metodo: "correo",
+      correo: { tipo, provincia, sucursal: texto(datos, "correoSucursal") },
+    };
+  }
+
+  if (tipo !== "domicilio") return null;
+
+  return {
+    metodo: "correo",
+    correo: { tipo, provincia, cp: texto(datos, "correoCp") },
+    direccion: {
+      calle: texto(datos, "calle"),
+      numero: texto(datos, "numero"),
+      extra: texto(datos, "extra") || null,
+      ciudad: texto(datos, "ciudad"),
+    },
+  };
+};
+
+/**
  * @description Arma el pedido a partir del formulario del checkout. El carrito
  * viaja en un campo oculto con solo ids y cantidades (se vuelve a sanear), y el
  * total esperado es el que la clienta vio en pantalla. Lleva siempre la elección
@@ -78,6 +116,12 @@ export const leerPedido = (datos: FormData): PedidoEntrada | null => {
 
   if (metodo === "retiro") {
     return { items, cliente, entrega: { metodo }, medioPago, totalEsperado, ...privacidad };
+  }
+
+  if (metodo === "correo") {
+    const entrega = leerEntregaCorreo(datos);
+
+    return entrega ? { items, cliente, entrega, medioPago, totalEsperado, ...privacidad } : null;
   }
 
   const zonaEnvioId = Number(texto(datos, "zonaEnvioId"));

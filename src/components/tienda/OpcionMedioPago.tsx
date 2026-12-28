@@ -7,8 +7,8 @@ type OpcionMedioPagoProps = {
   valor: string;
   titulo: string;
   detalle: string;
-  /** Total que informa la API para este medio, como cadena decimal. */
-  total: string;
+  /** Total que informa la API para este medio, como cadena decimal. Null: no se muestra ninguno. */
+  total: string | null;
   elegido: boolean;
   onElegir: () => void;
   /** Contenido extra bajo el detalle, por ejemplo la aclaración del descuento. */
@@ -41,7 +41,7 @@ export function OpcionMedioPago({ valor, titulo, detalle, total, elegido, onEleg
       <span className="flex flex-1 flex-col gap-1">
         <span className="flex items-baseline justify-between gap-3">
           <span className="font-medium text-tinta">{titulo}</span>
-          <Precio valor={total} className="text-xl" />
+          {total !== null && <Precio valor={total} className="text-xl" />}
         </span>
         <span className="text-sm text-texto-suave">{detalle}</span>
         {children}

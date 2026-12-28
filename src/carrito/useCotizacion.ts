@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { cotizarCarrito, type OpcionesCotizacion } from "@/lib/api/cotizacion.api";
 import type { AvisoCotizacion, Cotizacion } from "@/types";
-import { claveCotizacion, coincideConCotizacion, resolverCotizacion } from "./cotizacion.utils";
+import { claveCotizacion, coincideConCotizacion, cotizacionAlDia, resolverCotizacion } from "./cotizacion.utils";
 import type { ItemCarrito } from "./types";
 
 /** Espera antes de cotizar, para no pedir una cotización por cada toque en "+". */
@@ -21,6 +21,12 @@ export type EstadoCotizacion = {
   /** Lo que cambió respecto de lo que la clienta tenía. Se muestra hasta que lo descarta. */
   avisos: AvisoCotizacion[];
   error: ErrorCarrito | null;
+  /**
+   * Presente si la API no pudo cotizar el envío por Correo que se pidió
+   * (ENVIO_NO_DISPONIBLE). `motivo` es su `details.motivo`. Solo vale para el
+   * envío elegido ahora: si la clienta cambia de envío, desaparece.
+   */
+  errorEnvio: { motivo?: string } | null;
   /** true mientras se pide una cotización. */
   cargando: boolean;
   /** true si la cotización guardada es la de la zona y el medio de pago actuales. */
@@ -43,7 +49,7 @@ export type EstadoCotizacion = {
  * @param items Carrito actual.
  * @param reemplazar Reemplaza el carrito entero.
  * @param vaciar Vacía el carrito.
- * @param opciones Zona de envío y medio de pago, en el checkout.
+ * @param opciones Zona de envío o envío por Correo, y medio de pago, en el checkout.
  * @returns La cotización, los avisos, el error y si está cargando.
  */
 export function useCotizacion(
@@ -57,6 +63,7 @@ export function useCotizacion(
   const [claveCotizada, setClaveCotizada] = useState<string | null>(null);
   const [avisos, setAvisos] = useState<AvisoCotizacion[]>([]);
   const [error, setError] = useState<ErrorCarrito | null>(null);
+  const [errorEnvioPara, setErrorEnvioPara] = useState<{ clave: string; motivo?: string } | null>(null);
   const [cargando, setCargando] = useState(false);
   const [intento, setIntento] = useState(0);
   const ultimaCotizacion = useRef<Cotizacion | null>(null);
@@ -100,9 +107,20 @@ export function useCotizacion(
       setCargando(false);
 
       if (resultado.tipo === "error") {
-        setError("no_actualizado");
+        // El Correo no pudo cotizar: no es un fallo del carrito, se avisa junto al envío.
+        if (resultado.codigo === "ENVIO_NO_DISPONIBLE") {
+          // La cotización anterior, aunque sea de la misma clave, deja de valer: obliga a cotizar de nuevo.
+          ultimaCotizacion.current = null;
+          ultimaClave.current = null;
+          setErrorEnvioPara({ clave, motivo: resultado.motivo });
+          setError(null);
+        } else {
+          setError("no_actualizado");
+        }
         return;
       }
+
+      setErrorEnvioPara(null);
 
       if (resultado.tipo === "sin_items_validos") {
         ultimaCotizacion.current = null;
@@ -140,14 +158,16 @@ export function useCotizacion(
     setClaveCotizada(null);
     setAvisos([]);
     setError(null);
+    setErrorEnvioPara(null);
   }, []);
 
-  const alDia = claveCotizada === clave;
+  const alDia = cotizacionAlDia(claveCotizada, clave, errorEnvioPara?.clave ?? null);
+  const errorEnvio = errorEnvioPara?.clave === clave ? { motivo: errorEnvioPara.motivo } : null;
 
   // Sin productos no hay nada que cotizar: se muestra el carrito vacío.
   if (items.length === 0) {
-    return { cotizacion: null, avisos, error, cargando: false, alDia, descartarAvisos, reintentar, reiniciar };
+    return { cotizacion: null, avisos, error, errorEnvio, cargando: false, alDia, descartarAvisos, reintentar, reiniciar };
   }
 
-  return { cotizacion, avisos, error, cargando, alDia, descartarAvisos, reintentar, reiniciar };
+  return { cotizacion, avisos, error, errorEnvio, cargando, alDia, descartarAvisos, reintentar, reiniciar };
 }

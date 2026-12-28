@@ -101,7 +101,7 @@ const detalle = (
     telefono: "358 400-0000",
     documento: null,
   },
-  entrega: { metodo: "retiro", zona: null, direccion: null, seguimiento: null },
+  entrega: { metodo: "retiro", zona: null, correo: null, direccion: null, seguimiento: null },
   totales: {
     subtotal: "48500.00",
     descuentoCupon: "0.00",

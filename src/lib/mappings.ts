@@ -7,6 +7,7 @@ import type {
   EstadoPago,
   EstadoPedido,
   MotivoAviso,
+  ProvinciaCorreo,
   EntregaPanel,
   EventoPedido,
   MedioPago,
@@ -368,6 +369,75 @@ export const MENSAJE_CARRITO_LLENO =
 export const MENSAJE_CARRITO_NO_ACTUALIZADO =
   "No pudimos actualizar tu carrito. Lo que ves puede no estar al día: probá de nuevo en unos minutos.";
 
+/**
+ * Provincias del envío por Correo: la letra que usa el Correo y el nombre que se
+ * muestra. No existen I, O ni Ñ. Viaja la letra; el nombre es solo para mostrar.
+ */
+export const PROVINCIAS_CORREO: readonly { codigo: ProvinciaCorreo; nombre: string }[] = [
+  { codigo: "A", nombre: "Salta" },
+  { codigo: "B", nombre: "Buenos Aires" },
+  { codigo: "C", nombre: "CABA" },
+  { codigo: "D", nombre: "San Luis" },
+  { codigo: "E", nombre: "Entre Ríos" },
+  { codigo: "F", nombre: "La Rioja" },
+  { codigo: "G", nombre: "Santiago del Estero" },
+  { codigo: "H", nombre: "Chaco" },
+  { codigo: "J", nombre: "San Juan" },
+  { codigo: "K", nombre: "Catamarca" },
+  { codigo: "L", nombre: "La Pampa" },
+  { codigo: "M", nombre: "Mendoza" },
+  { codigo: "N", nombre: "Misiones" },
+  { codigo: "P", nombre: "Formosa" },
+  { codigo: "Q", nombre: "Neuquén" },
+  { codigo: "R", nombre: "Río Negro" },
+  { codigo: "S", nombre: "Santa Fe" },
+  { codigo: "T", nombre: "Tucumán" },
+  { codigo: "U", nombre: "Chubut" },
+  { codigo: "V", nombre: "Tierra del Fuego" },
+  { codigo: "W", nombre: "Corrientes" },
+  { codigo: "X", nombre: "Córdoba" },
+  { codigo: "Y", nombre: "Jujuy" },
+  { codigo: "Z", nombre: "Santa Cruz" },
+];
+
+/** Motivos con mensaje propio de ENVIO_NO_DISPONIBLE (`details.motivo`) al cotizar un envío por Correo. */
+export type MotivoEnvio =
+  | "DESHABILITADO"
+  | "CORREO_NO_DISPONIBLE"
+  | "SIN_TARIFA"
+  | "PESO_INVALIDO"
+  | "NO_ENTRA"
+  | "EXCEDE_LIMITES"
+  | "SUCURSAL_INVALIDA";
+
+const MENSAJE_ENVIO_SIN_COTIZAR =
+  "No pudimos cotizar el envío por Correo en este momento. Podés elegir Retiro o escribirnos por WhatsApp.";
+const MENSAJE_ENVIO_NO_ENVIABLE =
+  "Este pedido no se puede enviar por Correo desde la tienda. Escribinos por WhatsApp y lo coordinamos.";
+
+/** Mensaje de cada motivo de ENVIO_NO_DISPONIBLE. Para un motivo desconocido rige MENSAJE_ENVIO_SIN_COTIZAR. */
+export const MENSAJES_ENVIO_NO_DISPONIBLE: Record<MotivoEnvio, string> = {
+  DESHABILITADO: MENSAJE_ENVIO_SIN_COTIZAR,
+  CORREO_NO_DISPONIBLE: MENSAJE_ENVIO_SIN_COTIZAR,
+  SIN_TARIFA: MENSAJE_ENVIO_SIN_COTIZAR,
+  PESO_INVALIDO: MENSAJE_ENVIO_NO_ENVIABLE,
+  NO_ENTRA: MENSAJE_ENVIO_NO_ENVIABLE,
+  EXCEDE_LIMITES: MENSAJE_ENVIO_NO_ENVIABLE,
+  SUCURSAL_INVALIDA: "Esa sucursal ya no está disponible. Elegí otra.",
+};
+
+/**
+ * @description Mensaje para un ENVIO_NO_DISPONIBLE según su `details.motivo`.
+ * Nunca muestra el texto de la API ni el motivo crudo: un motivo desconocido o
+ * ausente dice lo mismo que no poder cotizar.
+ * @param motivo Valor de `details.motivo`, si vino.
+ * @returns El texto para mostrar.
+ */
+export const mensajeEnvioNoDisponible = (motivo?: string): string =>
+  motivo && Object.hasOwn(MENSAJES_ENVIO_NO_DISPONIBLE, motivo)
+    ? MENSAJES_ENVIO_NO_DISPONIBLE[motivo as MotivoEnvio]
+    : MENSAJE_ENVIO_SIN_COTIZAR;
+
 /** Mensaje para un código que el frontend todavía no contempla. */
 export const MENSAJE_ERROR_POR_DEFECTO =
   "Algo salió mal. Probá de nuevo en unos minutos.";
@@ -410,6 +480,8 @@ export const MENSAJES_ERROR: { general: Record<CodigoError, string> } & Record<
     CONFLICTO_DE_DATOS: "Ya existe un registro con esos datos.",
     LIMITE_SUPERADO:
       "Hiciste demasiados intentos. Esperá unos minutos y volvé a probar.",
+    ENVIO_NO_DISPONIBLE:
+      "No pudimos cotizar el envío por Correo en este momento. Podés elegir Retiro o escribirnos por WhatsApp.",
     TRANSICION_INVALIDA: "Ese cambio de estado no está permitido.",
     CATEGORIA_PADRE_INVALIDA: "Esa ubicación no es válida para la categoría.",
     CATEGORIA_CON_HIJAS: "La categoría agrupa otras y no se puede mover.",
