@@ -2,7 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { cotizarCarrito, type OpcionesCotizacion } from "@/lib/api/cotizacion.api";
 import type { AvisoCotizacion, Cotizacion } from "@/types";
-import { claveCotizacion, coincideConCotizacion, cotizacionAlDia, resolverCotizacion } from "./cotizacion.utils";
+import {
+  claveCotizacion,
+  coincideConCotizacion,
+  cotizacionAlDia,
+  cuerpoCotizacion,
+  resolverCotizacion,
+} from "./cotizacion.utils";
 import type { ItemCarrito } from "./types";
 
 /** Espera antes de cotizar, para no pedir una cotización por cada toque en "+". */
@@ -58,7 +64,9 @@ export function useCotizacion(
   vaciar: () => void,
   opciones: OpcionesCotizacion = {},
 ): EstadoCotizacion {
+  // La clave compara si lo cotizado sigue valiendo; el cuerpo es lo que se envía.
   const clave = claveCotizacion(opciones);
+  const cuerpo = cuerpoCotizacion(opciones);
   const [cotizacion, setCotizacion] = useState<Cotizacion | null>(null);
   const [claveCotizada, setClaveCotizada] = useState<string | null>(null);
   const [avisos, setAvisos] = useState<AvisoCotizacion[]>([]);
@@ -90,7 +98,7 @@ export function useCotizacion(
     }
 
     const controlador = new AbortController();
-    const enviadas = JSON.parse(clave) as OpcionesCotizacion;
+    const enviadas = JSON.parse(cuerpo) as OpcionesCotizacion;
 
     const espera = setTimeout(async () => {
       setCargando(true);
@@ -147,7 +155,7 @@ export function useCotizacion(
       // Si la petición cancelada era la única en vuelo, no queda nada cargando.
       setCargando(false);
     };
-  }, [items, reemplazar, vaciar, clave, intento]);
+  }, [items, reemplazar, vaciar, clave, cuerpo, intento]);
 
   const descartarAvisos = useCallback(() => setAvisos([]), []);
   const reintentar = useCallback(() => setIntento((actual) => actual + 1), []);

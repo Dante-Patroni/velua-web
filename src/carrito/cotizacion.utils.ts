@@ -37,8 +37,24 @@ export const coincideConCotizacion = (
 };
 
 /**
+ * @description Lo que viaja a `/cotizar` además del carrito: las opciones **tal
+ * como las armó la pantalla**, sin normalizar. Con el Correo, el objeto de
+ * `correoParaCotizar`, que tiene las claves exactas que exige la API (a
+ * domicilio `tipo, provincia, cp`; a sucursal `tipo, provincia, sucursal`).
+ *
+ * No es la clave: `claveCotizacion` normaliza (completa con null, ordena) para
+ * comparar, y una clave de más en el Correo la API la rechaza con 400. Por eso
+ * se envía esto y la clave se usa solo para comparar (error del 28/12: se
+ * enviaba `JSON.parse(clave)`, con `sucursal: null` en un envío a domicilio).
+ * Es texto para que el efecto que cotiza dependa de un valor estable.
+ * @param opciones Zona o Correo, y medio de pago.
+ * @returns Las opciones serializadas, para `JSON.parse` en el momento de enviar.
+ */
+export const cuerpoCotizacion = (opciones: OpcionesCotizacion = {}): string => JSON.stringify(opciones);
+
+/**
  * @description Identifica con qué zona, envío por Correo y medio de pago se
- * cotizó. Dos cotizaciones del mismo carrito con distinto envío son distintas:
+ * cotizó. **Solo para comparar, nunca para enviar** (ver `cuerpoCotizacion`). Dos cotizaciones del mismo carrito con distinto envío son distintas:
  * el envío cambia el total. Sirve para saber si lo cotizado sigue valiendo.
  * @param opciones Zona o Correo y medio de pago, o nada para el carrito.
  * @returns Una cadena estable: las mismas opciones dan siempre la misma clave.
