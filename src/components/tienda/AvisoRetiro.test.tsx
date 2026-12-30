@@ -27,7 +27,7 @@ describe("AvisoRetiro con número de WhatsApp", () => {
     const html = renderToStaticMarkup(<AvisoRetiro />);
 
     expect(html.replace(/<[^>]+>/g, "")).toBe(
-      "¿Estás cerca de Río Cuarto? Elegí Retiro y coordinamos por WhatsApp.",
+      "¿Estás en los alrededores de Río Cuarto? Elegí Retiro y coordinamos por WhatsApp.",
     );
   });
 

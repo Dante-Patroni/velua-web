@@ -275,7 +275,7 @@ export function Checkout() {
                     value={metodo}
                     onChange={(evento) => setMetodo(evento.target.value === "retiro" || evento.target.value === "correo" ? evento.target.value : "envio")}
                   >
-                    <option value="envio">Envío a domicilio</option>
+                    <option value="envio">Entrega en mano en Río Cuarto</option>
                     <option value="correo">Envío por Correo</option>
                     <option value="retiro">Retiro en persona</option>
                   </Select>

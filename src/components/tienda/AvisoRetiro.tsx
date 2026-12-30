@@ -4,7 +4,7 @@ import { MENSAJE_RETIRO } from "./AvisoRetiro.utils";
 
 /**
  * @description Texto del checkout junto a las opciones de entrega: invita a
- * quien está cerca de Río Cuarto a elegir Retiro y coordinar por WhatsApp. Es
+ * quien está en los alrededores de Río Cuarto a elegir Retiro y coordinar por WhatsApp. Es
  * solo texto: el checkout no decide nada por el código postal, eso lo controla la API.
  * @returns El párrafo, o nada si la tienda no tiene número de WhatsApp.
  */
@@ -15,7 +15,7 @@ export function AvisoRetiro() {
 
   return (
     <p className="text-sm text-texto-suave">
-      ¿Estás cerca de Río Cuarto? Elegí Retiro y coordinamos por{" "}
+      ¿Estás en los alrededores de Río Cuarto? Elegí Retiro y coordinamos por{" "}
       <a
         href={whatsapp}
         target="_blank"
