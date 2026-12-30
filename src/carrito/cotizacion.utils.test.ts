@@ -4,11 +4,13 @@ import {
   carritoConfirmado,
   claveCotizacion,
   coincideConCotizacion,
+  cuerpoCotizacion,
   itemsDeCotizacion,
   mensajeMasUnidades,
   resolverCotizacion,
 } from "@/carrito/cotizacion.utils";
 import type { ItemCarrito } from "@/carrito/types";
+import { correoParaCotizar } from "@/components/tienda/EnvioCorreo.utils";
 import { ErrorApi } from "@/lib/apiFetch";
 import type { Cotizacion } from "@/types";
 
@@ -336,5 +338,50 @@ describe("sets en la cotización", () => {
       ),
     ).toBe(false);
     expect(coincideConCotizacion([{ varianteId: 40, cantidad: 1 }], cotizacion)).toBe(false);
+  });
+});
+
+/**
+ * Claves exactas que acepta la API en `correo`, por tipo. Copia de la regla de
+ * velua-api (`src/validators/envioCorreo.js`, `CLAVES`): una clave de más da
+ * 400 DATOS_INVALIDOS («Campo no permitido»). Si la API cambia, cambia acá.
+ */
+const CLAVES_CORREO = {
+  domicilio: ["cp", "provincia", "tipo"],
+  sucursal: ["provincia", "sucursal", "tipo"],
+} as const;
+
+const clavesDe = (objeto: object) => Object.keys(objeto).sort();
+
+describe("cuerpoCotizacion: lo que viaja a /cotizar", () => {
+  const sucursales = [{ codigo: "X0000", nombre: "CORDOBA", calle: "AV COLON", numero: "210", localidad: "CORDOBA" }];
+  const domicilio = correoParaCotizar({ tipo: "domicilio", provincia: "X", cp: "5000", sucursal: "" }, sucursales);
+  const sucursal = correoParaCotizar({ tipo: "sucursal", provincia: "X", cp: "", sucursal: "X0000" }, sucursales);
+
+  it.each([
+    ["domicilio", domicilio],
+    ["sucursal", sucursal],
+  ] as const)("a %s, el correo que se envía tiene exactamente las claves de la API", (tipo, correo) => {
+    expect(correo).toBeDefined();
+
+    const enviado = JSON.parse(cuerpoCotizacion({ correo, medioPago: "mercadopago" }));
+
+    expect(clavesDe(enviado.correo)).toEqual(CLAVES_CORREO[tipo]);
+    expect(enviado.medioPago).toBe("mercadopago");
+  });
+
+  it("es lo que armó la pantalla, sin agregar nada: con zona, la zona; sin nada, vacío", () => {
+    expect(JSON.parse(cuerpoCotizacion({ zonaEnvioId: 2, medioPago: "transferencia" }))).toEqual({
+      zonaEnvioId: 2,
+      medioPago: "transferencia",
+    });
+    expect(JSON.parse(cuerpoCotizacion())).toEqual({});
+  });
+
+  it("la clave no sirve para enviar: completa el Correo con claves que la API rechaza", () => {
+    // Error del 28/12: se enviaba JSON.parse(clave) y la API respondía «Campo no permitido: sucursal».
+    const comoClave = JSON.parse(claveCotizacion({ correo: domicilio })).correo;
+
+    expect(clavesDe(comoClave)).not.toEqual(CLAVES_CORREO.domicilio);
   });
 });
