@@ -265,6 +265,8 @@ describe("miniaturaDeOpcion: solo fotos de la cuenta de Velua (D6, condición 1 
     ["el host de Cloudinary como usuario", `https://res.cloudinary.com@evil.com/${CUENTA_CLOUDINARY}/image/upload/a.png`],
     ["la cuenta en otro host", `https://evil.com/res.cloudinary.com/${CUENTA_CLOUDINARY}/image/upload/a.png`],
     ["con puerto", `https://res.cloudinary.com:8443/${CUENTA_CLOUDINARY}/image/upload/a.png`],
+    ["con usuario delante del host de Cloudinary", `https://algo@res.cloudinary.com/${CUENTA_CLOUDINARY}/image/upload/a.png`],
+    ["con usuario y contraseña", `https://u:p@res.cloudinary.com/${CUENTA_CLOUDINARY}/image/upload/a.png`],
     ["la cuenta como prefijo de otra", `https://res.cloudinary.com/${CUENTA_CLOUDINARY}x/image/upload/a.png`],
     ["una URL rota", "no es una url"],
     ["vacía", ""],
