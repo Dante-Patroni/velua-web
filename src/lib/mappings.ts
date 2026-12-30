@@ -58,13 +58,33 @@ export const ENLACES_MENU_TIENDA: readonly Enlace[] = [
 
 /**
  * Promesas de la franja superior. Son de la marca y no cambian con la
- * configuración comercial: el umbral de envío gratis y el descuento por
- * transferencia vienen del backend y no se escriben acá.
+ * configuración comercial (las ofertas van aparte, en OFERTAS_TIENDA).
  */
 export const PROMESAS_TIENDA: readonly string[] = [
   "Cosmética natural",
   "Ingredientes naturales",
   "Hecho a mano en Río Cuarto",
+];
+
+/**
+ * Ofertas de la franja de arriba de todo (pedido de la dueña, 28/12/2026).
+ *
+ * **Texto fijo que copia la configuración de velua-api:** `DESCUENTO_TRANSFERENCIA`
+ * y `DESCUENTO_EFECTIVO`, en Railway, las dos en 10 (verificado en producción el
+ * 28/12: −$ 944,50 sobre $ 9.445). Si cambia una de esas variables, se cambia esto
+ * en el mismo momento: una oferta publicada obliga a cumplirla, y la tienda no puede
+ * anunciar un porcentaje que el servidor no cobra. Backlog: que la API exponga los
+ * porcentajes y la franja los lea (así no hay dos lugares que mantener).
+ *
+ * **La condición va en el texto:** el descuento por medio de pago se calcula solo
+ * sobre lo que no está en oferta (velua-api, `services/cotizador.js`, decidido con la
+ * dueña). Sin esa línea, la franja promete más de lo que el servidor cobra.
+ * El espacio entre el número y el % es duro, para que no se corte la línea ahí.
+ */
+export const OFERTAS_TIENDA: readonly string[] = [
+  "10\u00a0% OFF pagando por transferencia",
+  "10\u00a0% OFF en efectivo comprando en persona",
+  "No se suma a los productos en oferta",
 ];
 
 /** Cuenta de Instagram de la marca. El handle lleva punto. */

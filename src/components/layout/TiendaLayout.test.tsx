@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { TiendaLayout } from "./TiendaLayout";
 import { ATRIBUTO_AVISO_PRIVACIDAD, CLASE_RESERVA_AVISO, VARIABLE_ALTO_AVISO } from "./AvisoPrivacidad.utils";
 import { ATRIBUTO_BARRA_SET, CLASE_RESERVA_BARRA_SET } from "./TiendaLayout.utils";
+import { OFERTAS_TIENDA } from "@/lib/mappings";
 
 const renderizar = async () => {
   const rutas = [
@@ -99,5 +100,33 @@ describe("el aviso de privacidad como barra fija", () => {
   it("el alto del aviso vale 0px por defecto y el foco no queda debajo de la barra", () => {
     expect(indexCss()).toMatch(/--alto-aviso-privacidad:\s*0px/);
     expect(indexCss()).toMatch(/html\s*\{\s*scroll-padding-bottom:\s*var\(--alto-aviso-privacidad\);\s*\}/);
+  });
+});
+
+describe("franja de ofertas", () => {
+  it("muestra las dos ofertas arriba de todo, antes del logo", async () => {
+    const html = await renderizar();
+    const inicioOfertas = html.indexOf('aria-label="Ofertas"');
+
+    expect(inicioOfertas).toBeGreaterThan(-1);
+    expect(inicioOfertas).toBeLessThan(html.indexOf("<img"));
+    for (const oferta of OFERTAS_TIENDA) {
+      // React escapa el espacio duro como carácter, no como entidad.
+      expect(html).toContain(oferta);
+    }
+  });
+
+  it("dice exactamente el 10 % de las dos variables de la API (si cambian, cambia esto)", () => {
+    expect(OFERTAS_TIENDA).toEqual([
+      "10\u00a0% OFF pagando por transferencia",
+      "10\u00a0% OFF en efectivo comprando en persona",
+      "No se suma a los productos en oferta",
+    ]);
+  });
+
+  it("dice la condición del servidor: el descuento no se suma a una oferta", () => {
+    // velua-api, services/cotizador.js: el descuento del medio se calcula solo sobre
+    // lo que no está en oferta. Sacar esta línea es prometer más de lo que se cobra.
+    expect(OFERTAS_TIENDA.some((texto) => /no se suma.*oferta/i.test(texto))).toBe(true);
   });
 });

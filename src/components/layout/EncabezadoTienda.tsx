@@ -5,7 +5,7 @@ import { Menu, Search, ShoppingBasket, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useCarrito } from "@/carrito/useCarrito";
 import type { Categoria } from "@/types";
-import { ENLACES_MENU_TIENDA, PROMESAS_TIENDA } from "@/lib/mappings";
+import { ENLACES_MENU_TIENDA, OFERTAS_TIENDA, PROMESAS_TIENDA } from "@/lib/mappings";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/Logo-velua.png";
 import { FormBusqueda } from "./FormBusqueda";
@@ -16,7 +16,7 @@ const ID_MENU = "menu-tienda";
 const ID_BUSQUEDA = "busqueda-tienda";
 
 /**
- * @description Encabezado de la tienda: franja de promesas, logo, buscador,
+ * @description Encabezado de la tienda: franja de ofertas, franja de promesas, logo, buscador,
  * canasta y menú de colecciones. En el teléfono el menú y el buscador van en
  * un panel desplegable; desde md, el menú queda a la vista.
  * @param props Las colecciones activas, ya ordenadas por el backend.
@@ -40,6 +40,26 @@ export function EncabezadoTienda({ categorias }: { categorias: Categoria[] }) {
 
   return (
     <header>
+      {/* Ofertas: texto oscuro sobre dorado (4.76:1). Una por línea hasta lg: las tres
+          juntas no entran en una línea en una tablet (768 px) y se cortaban a la mitad. */}
+      <div className="bg-dorado px-4 py-2 text-tinta">
+        <ul
+          aria-label="Ofertas"
+          className="flex flex-col items-center gap-0.5 text-[11px] font-bold tracking-[0.06em] uppercase md:text-xs lg:flex-row lg:justify-center lg:gap-4"
+        >
+          {OFERTAS_TIENDA.map((oferta, indice) => (
+            <li key={oferta} className="flex items-center gap-4">
+              {indice > 0 && (
+                <span aria-hidden className="hidden lg:inline">
+                  •
+                </span>
+              )}
+              {oferta}
+            </li>
+          ))}
+        </ul>
+      </div>
+
       <div className="bg-tinta px-4 py-2.5 text-crema-clara">
         {/* Una sola línea: en el teléfono baja el cuerpo y el espaciado para que entren las dos promesas visibles. */}
         <ul className="flex items-center justify-center gap-2 text-[10px] font-bold tracking-[0.08em] whitespace-nowrap uppercase min-[400px]:gap-3 min-[400px]:text-[11px] min-[400px]:tracking-[0.12em] md:gap-4 md:text-xs">
