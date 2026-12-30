@@ -339,7 +339,7 @@ describe("envío por Correo en el pedido", () => {
   });
 
   it("lleva igual la elección de privacidad", () => {
-    expect(leerPedido(formulario(domicilio))).toMatchObject({ consentimientoMeta: false, versionPrivacidad: "1" });
+    expect(leerPedido(formulario(domicilio))).toMatchObject({ consentimientoMeta: false, versionPrivacidad: "2" });
   });
 
   it.each([
