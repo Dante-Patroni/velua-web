@@ -40,16 +40,17 @@ export function EncabezadoTienda({ categorias }: { categorias: Categoria[] }) {
 
   return (
     <header>
-      {/* Ofertas: texto oscuro sobre dorado (4.76:1). En el teléfono, una por línea. */}
+      {/* Ofertas: texto oscuro sobre dorado (4.76:1). Una por línea hasta lg: las tres
+          juntas no entran en una línea en una tablet (768 px) y se cortaban a la mitad. */}
       <div className="bg-dorado px-4 py-2 text-tinta">
         <ul
           aria-label="Ofertas"
-          className="flex flex-col items-center gap-0.5 text-[11px] font-bold tracking-[0.06em] uppercase md:flex-row md:justify-center md:gap-4 md:text-xs"
+          className="flex flex-col items-center gap-0.5 text-[11px] font-bold tracking-[0.06em] uppercase md:text-xs lg:flex-row lg:justify-center lg:gap-4"
         >
           {OFERTAS_TIENDA.map((oferta, indice) => (
             <li key={oferta} className="flex items-center gap-4">
               {indice > 0 && (
-                <span aria-hidden className="hidden md:inline">
+                <span aria-hidden className="hidden lg:inline">
                   •
                 </span>
               )}

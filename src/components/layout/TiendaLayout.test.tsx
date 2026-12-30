@@ -120,6 +120,13 @@ describe("franja de ofertas", () => {
     expect(OFERTAS_TIENDA).toEqual([
       "10\u00a0% OFF pagando por transferencia",
       "10\u00a0% OFF en efectivo comprando en persona",
+      "No se suma a los productos en oferta",
     ]);
+  });
+
+  it("dice la condición del servidor: el descuento no se suma a una oferta", () => {
+    // velua-api, services/cotizador.js: el descuento del medio se calcula solo sobre
+    // lo que no está en oferta. Sacar esta línea es prometer más de lo que se cobra.
+    expect(OFERTAS_TIENDA.some((texto) => /no se suma.*oferta/i.test(texto))).toBe(true);
   });
 });
