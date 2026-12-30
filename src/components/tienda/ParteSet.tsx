@@ -11,6 +11,8 @@ import {
   contarElegida,
   filtrarOpciones,
   hayBuscador,
+  LADO_MINIATURA,
+  miniaturaDeOpcion,
   nombreOpcion,
   ordenarOpciones,
   puedeSumarOpcion,
@@ -30,7 +32,7 @@ type ParteSetProps = {
  * @description Una parte de un set: encabezado "elegí N", cuántas lleva elegidas,
  * resumen de lo elegido, buscador si tiene más de 10 opciones y la lista de
  * opciones (con stock primero, sin stock al final y en dos columnas en la
- * computadora). El buscador filtra por nombre en el navegador, no llama a la
+ * computadora), cada una con la miniatura de su foto si es de Velua. El buscador filtra por nombre en el navegador, no llama a la
  * API y no saca nada del resumen. Nunca muestra cuántas unidades quedan.
  * @param props La parte, lo elegido y los manejadores.
  * @returns El grupo de la parte.
@@ -81,15 +83,33 @@ export function ParteSet({ parte, elegidos, onSumar, onRestar, onQuitarTodas }: 
           {visibles.map((opcion) => {
             const nombre = nombreOpcion(opcion);
             const cuantas = contarElegida(elegidos, parte.id, opcion.varianteId);
+            const miniatura = miniaturaDeOpcion(opcion);
 
             return (
               <li
                 key={opcion.varianteId}
                 className="flex items-center justify-between gap-3 rounded-xl border border-borde bg-crema-clara px-3 py-2"
               >
-                <span className={cn("text-sm text-tinta", !opcion.hayStock && "text-texto-tenue")}>
-                  {nombre}
-                  {!opcion.hayStock && " · sin stock"}
+                <span className="flex min-w-0 items-center gap-3">
+                  {/* La foto repite el nombre de al lado: es decorativa (alt vacío, D4). Sin
+                      foto, un cuadrado del mismo tamaño para que la lista quede alineada (D5). */}
+                  {miniatura ? (
+                    <img
+                      src={miniatura}
+                      alt=""
+                      width={LADO_MINIATURA}
+                      height={LADO_MINIATURA}
+                      loading="lazy"
+                      decoding="async"
+                      className={cn("size-12 shrink-0 rounded-lg object-cover", !opcion.hayStock && "opacity-50")}
+                    />
+                  ) : (
+                    <span aria-hidden className="size-12 shrink-0 rounded-lg bg-crema-calida" />
+                  )}
+                  <span className={cn("text-sm text-tinta", !opcion.hayStock && "text-texto-tenue")}>
+                    {nombre}
+                    {!opcion.hayStock && " · sin stock"}
+                  </span>
                 </span>
                 <div role="group" aria-label={nombre} className="flex shrink-0 items-center gap-1">
                   <Button

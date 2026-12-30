@@ -16,6 +16,8 @@ import {
   restarOpcion,
   sumarOpcion,
   textoQuitarTodas,
+  CUENTA_CLOUDINARY,
+  miniaturaDeOpcion,
 } from "./SelectorSet.utils";
 
 const partes: ParteSetPublica[] = [
@@ -24,16 +26,16 @@ const partes: ParteSetPublica[] = [
     nombre: "Jabones",
     cantidad: 2,
     opciones: [
-      { varianteId: 12, producto: "Lavanda", variante: "100 g", hayStock: true },
-      { varianteId: 15, producto: "Coco", variante: "100 g", hayStock: true },
-      { varianteId: 18, producto: "Rosa", variante: "100 g", hayStock: false },
+      { varianteId: 12, producto: "Lavanda", variante: "100 g", hayStock: true, imagen: null },
+      { varianteId: 15, producto: "Coco", variante: "100 g", hayStock: true, imagen: null },
+      { varianteId: 18, producto: "Rosa", variante: "100 g", hayStock: false, imagen: null },
     ],
   },
   {
     id: 8,
     nombre: "Velas",
     cantidad: 1,
-    opciones: [{ varianteId: 20, producto: "Vela", variante: "Chica", hayStock: true }],
+    opciones: [{ varianteId: 20, producto: "Vela", variante: "Chica", hayStock: true, imagen: null }],
   },
 ];
 
@@ -109,6 +111,7 @@ const parteGrande = (cuantas: number, sinStock: number[] = [], cantidad = 4): Pa
     producto: i === 4 ? "Rosa Mosqueta" : `Jabón ${i + 1}`,
     variante: "100 g",
     hayStock: !sinStock.includes(i + 1),
+    imagen: null,
   })),
 });
 
@@ -232,3 +235,40 @@ describe("una parte de 30 opciones", () => {
   });
 });
 
+
+describe("miniaturaDeOpcion: solo fotos de la cuenta de Velua (D6, condición 1 del mentor)", () => {
+  const VELUA = `https://res.cloudinary.com/${CUENTA_CLOUDINARY}/image/upload/v1/velua/productos/a.png`;
+  const opcionCon = (url: string) => ({
+    varianteId: 1,
+    producto: "Lavanda",
+    variante: "100 g",
+    hayStock: true,
+    imagen: { url, alt: "Jabón de lavanda" },
+  });
+
+  it("una foto de Velua: miniatura cuadrada de 96 px, recortada al centro", () => {
+    expect(miniaturaDeOpcion(opcionCon(VELUA))).toBe(
+      `https://res.cloudinary.com/${CUENTA_CLOUDINARY}/image/upload/c_fill,w_96,h_96,f_auto,q_auto/v1/velua/productos/a.png`
+    );
+  });
+
+  it("sin foto: null", () => {
+    expect(miniaturaDeOpcion({ ...opcionCon(VELUA), imagen: null })).toBeNull();
+  });
+
+  it.each([
+    ["otro sitio con https (un píxel de seguimiento)", "https://otro-sitio.com/pixel.gif"],
+    ["http", VELUA.replace("https:", "http:")],
+    ["javascript:", "javascript:alert(1)"],
+    ["otra cuenta de Cloudinary", "https://res.cloudinary.com/otra/image/upload/v1/a.png"],
+    ["un host que empieza igual", `https://res.cloudinary.com.evil.com/${CUENTA_CLOUDINARY}/image/upload/a.png`],
+    ["el host de Cloudinary como usuario", `https://res.cloudinary.com@evil.com/${CUENTA_CLOUDINARY}/image/upload/a.png`],
+    ["la cuenta en otro host", `https://evil.com/res.cloudinary.com/${CUENTA_CLOUDINARY}/image/upload/a.png`],
+    ["con puerto", `https://res.cloudinary.com:8443/${CUENTA_CLOUDINARY}/image/upload/a.png`],
+    ["la cuenta como prefijo de otra", `https://res.cloudinary.com/${CUENTA_CLOUDINARY}x/image/upload/a.png`],
+    ["una URL rota", "no es una url"],
+    ["vacía", ""],
+  ])("%s: null, no se pide nada", (_caso, url) => {
+    expect(miniaturaDeOpcion(opcionCon(url))).toBeNull();
+  });
+});

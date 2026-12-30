@@ -20,8 +20,8 @@ const set: Variante = {
       nombre: "Jabones",
       cantidad: 2,
       opciones: [
-        { varianteId: 12, producto: "Lavanda", variante: "100 g", hayStock: true },
-        { varianteId: 18, producto: "Rosa", variante: "100 g", hayStock: false },
+        { varianteId: 12, producto: "Lavanda", variante: "100 g", hayStock: true, imagen: null },
+        { varianteId: 18, producto: "Rosa", variante: "100 g", hayStock: false, imagen: null },
       ],
     },
   ],
@@ -99,6 +99,7 @@ describe("CompraProducto con un set de muchas opciones", () => {
     producto: `Jabón ${String(i + 1).padStart(2, "0")}`,
     variante: "100 g",
     hayStock: i !== 1 && i !== 5,
+    imagen: null,
   }));
   const grande: Variante = { ...set, partes: [{ id: 7, nombre: "Jabones", cantidad: 4, opciones }] };
 
@@ -166,3 +167,41 @@ describe("CompraProducto con un set de muchas opciones", () => {
   });
 });
 
+
+describe("miniaturas de las opciones", () => {
+  const FOTO = "https://res.cloudinary.com/acjqa9li/image/upload/v1/velua/productos/lavanda.png";
+  const conFotos: Variante = {
+    ...set,
+    partes: [
+      {
+        id: 7,
+        nombre: "Jabones",
+        cantidad: 2,
+        opciones: [
+          { varianteId: 12, producto: "Lavanda", variante: "100 g", hayStock: true, imagen: { url: FOTO, alt: "Lavanda" } },
+          { varianteId: 15, producto: "Coco", variante: "100 g", hayStock: true, imagen: null },
+          {
+            varianteId: 18,
+            producto: "Rosa",
+            variante: "100 g",
+            hayStock: true,
+            imagen: { url: "https://otro-sitio.com/pixel.gif", alt: "Rosa" },
+          },
+        ],
+      },
+    ],
+  };
+
+  it("la foto de Velua sale chica, diferida y decorativa; sin foto o de otro sitio, el cuadrado vacío", () => {
+    const html = renderizar(conFotos);
+    const imagenes = html.match(/<img[^>]*>/g) ?? [];
+
+    expect(imagenes).toHaveLength(1);
+    expect(imagenes[0]).toContain("c_fill,w_96,h_96");
+    expect(imagenes[0]).toContain('loading="lazy"');
+    expect(imagenes[0]).toContain('alt=""');
+    expect(imagenes[0]).toContain('width="48"');
+    expect(html).not.toContain("otro-sitio.com");
+    expect(html.match(/size-12 shrink-0 rounded-lg bg-crema-calida/g)).toHaveLength(2);
+  });
+});
