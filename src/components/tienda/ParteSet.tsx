@@ -90,9 +90,11 @@ export function ParteSet({ parte, elegidos, onSumar, onRestar, onQuitarTodas }: 
                 key={opcion.varianteId}
                 className="flex items-center justify-between gap-3 rounded-xl border border-borde bg-crema-clara px-3 py-2"
               >
-                <span className="flex min-w-0 items-center gap-3">
-                  {/* La foto repite el nombre de al lado: es decorativa (alt vacío, D4). Sin
-                      foto, un cuadrado del mismo tamaño para que la lista quede alineada (D5). */}
+                <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+                  {/* La foto, arriba; el nombre, abajo y con todo el ancho de la tarjeta (en dos
+                      columnas, al lado de la foto no entraba y se montaba sobre los botones).
+                      La foto repite el nombre: es decorativa (alt vacío, D4). Sin foto, un cuadrado
+                      del mismo tamaño para que las tarjetas queden alineadas (D5). */}
                   {miniatura ? (
                     <img
                       src={miniatura}
@@ -106,7 +108,9 @@ export function ParteSet({ parte, elegidos, onSumar, onRestar, onQuitarTodas }: 
                   ) : (
                     <span aria-hidden className="size-12 shrink-0 rounded-lg bg-crema-calida" />
                   )}
-                  <span className={cn("text-sm text-tinta", !opcion.hayStock && "text-texto-tenue")}>
+                  <span
+                    className={cn("text-sm break-words text-tinta", !opcion.hayStock && "text-texto-tenue")}
+                  >
                     {nombre}
                     {!opcion.hayStock && " · sin stock"}
                   </span>
