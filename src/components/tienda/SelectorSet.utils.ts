@@ -1,4 +1,5 @@
 import { normalizarElecciones } from "@/carrito/carrito.utils";
+import { urlCloudinaryCuadrada } from "@/lib/utils";
 import type { EleccionSet, OpcionSetPublica, ParteSetPublica } from "@/types";
 
 /** Lo elegido en cada parte de un set: `parteId` → ids de variante, con repetidos. */
@@ -226,3 +227,43 @@ export const contarTotales = (
   ),
   requeridos: partes.reduce((total, parte) => total + parte.cantidad, 0),
 });
+
+/**
+ * Cuenta de Cloudinary de Velua. Es pública (aparece en la URL de cada foto);
+ * no es un secreto.
+ */
+export const CUENTA_CLOUDINARY = "acjqa9li";
+
+/** Lado de la miniatura de una opción: 48 px en pantalla, pedida al doble para 2x. */
+export const LADO_MINIATURA = 48;
+
+/**
+ * @description La miniatura de una opción de un set, **solo si la foto es de la
+ * cuenta de Cloudinary de Velua** (claude/diseno-fotos-opciones-set.md, D6 y
+ * condición 1 del mentor). Se valida el origen con `new URL`, no un prefijo de
+ * texto: protocolo `https:`, host exactamente `res.cloudinary.com` y la ruta de la
+ * cuenta. Una URL de otro sitio sería un pedido a un tercero con la IP de la clienta
+ * (un píxel de seguimiento): no se muestra, aunque la CSP también la frene.
+ * @param opcion La opción del set.
+ * @returns La URL de la miniatura cuadrada (96 px), o null si no hay foto o no es de Velua.
+ */
+export const miniaturaDeOpcion = ({ imagen }: OpcionSetPublica): string | null => {
+  if (!imagen) return null;
+
+  let url: URL;
+  try {
+    url = new URL(imagen.url);
+  } catch {
+    return null;
+  }
+
+  const esDeVelua =
+    url.protocol === "https:" &&
+    url.hostname === "res.cloudinary.com" &&
+    url.port === "" &&
+    url.username === "" &&
+    url.password === "" &&
+    url.pathname.startsWith(`/${CUENTA_CLOUDINARY}/image/upload/`);
+
+  return esDeVelua ? urlCloudinaryCuadrada(url.href, LADO_MINIATURA * 2) : null;
+};

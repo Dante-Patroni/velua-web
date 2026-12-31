@@ -3386,6 +3386,8 @@ export interface components {
             /** @example 100 g */
             variante: string;
             hayStock: boolean;
+            /** @description Primera foto del producto de esta opción (la de menor orden). Null si no tiene fotos. El tamaño lo pide el frontend a Cloudinary. */
+            imagen: components["schemas"]["Imagen"] | null;
         };
         /** @description Lo que se eligió en un set, congelado al vender: no cambia si después se cambia el set. */
         ComponentePedido: {
@@ -3920,7 +3922,7 @@ export interface components {
             consentimientoMeta?: boolean;
             /**
              * @description Versión del texto de privacidad que vio. Si no es una versión publicada, el consentimiento se guarda como false (la compra sigue igual).
-             * @example 1
+             * @example 2
              */
             versionPrivacidad?: string;
         };
